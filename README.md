@@ -1,0 +1,1 @@
+# tkms-design-pattern-dezember-2026
