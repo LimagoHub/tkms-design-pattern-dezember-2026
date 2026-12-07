@@ -640,3 +640,8 @@ FodyWeavers.xsd
 # Additional files built by Visual Studio
 
 # End of https://www.toptal.com/developers/gitignore/api/c++,clion+all,eclipse,cmake,visualstudio,visualstudiocode,vim
+
+# Claude Code (Arbeitsnotizen und lokale Konfiguration)
+.claude/
+CLAUDE.md
+CLAUDE_NOTES.md
