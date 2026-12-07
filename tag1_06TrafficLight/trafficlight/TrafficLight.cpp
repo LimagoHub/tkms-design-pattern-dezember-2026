@@ -1,0 +1,17 @@
+#include "TrafficLight.h"
+#include "state/GreenState.h"
+#include "state/RedState.h"
+
+namespace trafficlight {
+
+    TrafficLight::TrafficLight()
+            : red(std::make_shared<state::RedState>(this)),
+              green(std::make_shared<state::GreenState>(this)),
+              current(red) {   // Startzustand: Rot
+    }
+
+    // Alle Operationen delegieren nur an den aktuellen Zustand.
+    std::string TrafficLight::getColor() { return current->getColor(); }
+    void TrafficLight::nextColor() { current->nextColor(); }
+
+} // namespace trafficlight

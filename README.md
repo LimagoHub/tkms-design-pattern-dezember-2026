@@ -11,7 +11,7 @@
 | 1 | `Tag1_03FlyweightWeakPtr` | Flyweight (Erweiterung) | Strukturmuster | Pool mit `weak_ptr`, räumt sich selbst auf |
 | 1 | `tag1_04Visitor` | Visitor | Verhaltensmuster | Mitarbeiter einer Firma |
 | 1 | `tag1_05State` | State | Verhaltensmuster | Business mit Zustand A/B |
-| 1 | `Tag1_06TrafficLight` | State | Verhaltensmuster | Ampel mit Aus/Rot/Grün |
+| 1 | `tag1_06TrafficLight` | State | Verhaltensmuster | Ampel mit Aus/Rot/Grün |
 | 2 | `Tag2_01Observer` | Observer | Verhaltensmuster | Schwein, das zu fett wird |
 | 2 | `Tag2_02Command` | Command (+ Memento, Singleton, Factory) | Verhaltensmuster | Rechner mit Undo/Redo |
 | 2 | `Tag2_03Bank` | Composite + Iterator + Visitor | Struktur-/Verhaltensmuster | Konten und Kontogruppen |
