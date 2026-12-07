@@ -9,10 +9,8 @@
 #include <vector>
 
 #include "../mitarbeiter/AbstractMitarbeiter.h"
+#include "../mitarbeiter/visitor/MitarbeiterVisitor.h"
 
-namespace mitarbeiter::visitor {
-    class MitarbeiterVisitor;
-}
 
 namespace firma {
     class Firma {
@@ -40,10 +38,12 @@ namespace firma {
         }
 
         void iterate(mitarbeiter::visitor::MitarbeiterVisitor &visitor) {
+            visitor.init();
             for (auto &mitarbeiter : mitarbeiters) {
                 //visitor.visit(mitarbeiter.get());
                 mitarbeiter.get().accept(visitor);
             }
+            visitor.dispose();
         }
 
     private:

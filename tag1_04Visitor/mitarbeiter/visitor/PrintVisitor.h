@@ -1,7 +1,7 @@
 #pragma once
 
 #include <iostream>
-#include "MitarbeiterVisitor.h"
+#include "AbstractMitarbeiterVisitor.h"
 #include "../GehaltsEmpfaenger.h"
 #include "../LohnEmpfaenger.h"
 
@@ -13,7 +13,7 @@ namespace mitarbeiter::visitor {
      * (Hier macht sie für beide Typen dasselbe; ein anderer Visitor könnte
      * Lohn- und Gehaltsempfänger völlig unterschiedlich behandeln.)
      */
-    class PrintVisitor : public MitarbeiterVisitor {
+    class PrintVisitor : public AbstractMitarbeiterVisitor {
     public:
         void visit(LohnEmpfaenger &lohnEmpfaenger) override {
             std::cout << lohnEmpfaenger << "\n";

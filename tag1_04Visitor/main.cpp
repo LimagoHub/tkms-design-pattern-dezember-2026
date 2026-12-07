@@ -4,6 +4,8 @@
 #include "mitarbeiter/GehaltsEmpfaenger.h"
 #include "mitarbeiter/LohnEmpfaenger.h"
 #include "mitarbeiter/visitor/PrintVisitor.h"
+#include "mitarbeiter/visitor/ResetArbeitszeitVisitor.h"
+#include "mitarbeiter/visitor/StatistikVisitor.h"
 
 int main() {
     // Die Mitarbeiter werden vor der Firma angelegt und leben damit länger.
@@ -24,6 +26,16 @@ int main() {
 
     mitarbeiter::visitor::PrintVisitor printVisitor;
     firma.iterate(printVisitor);
+
+    std::cout << "\n--- nach ResetArbeitszeitVisitor ---\n";
+    mitarbeiter::visitor::ResetArbeitszeitVisitor resetVisitor;
+    firma.iterate(resetVisitor);
+    firma.iterate(printVisitor);
+
+    // Dritter Visitor: zählt alles in einem Durchlauf.
+    std::cout << "\n--- StatistikVisitor ---\n";
+    mitarbeiter::visitor::StatistikVisitor statistik;
+    firma.iterate(statistik);   // init() setzt zurück, dispose() gibt aus
 
     return 0;
 }
