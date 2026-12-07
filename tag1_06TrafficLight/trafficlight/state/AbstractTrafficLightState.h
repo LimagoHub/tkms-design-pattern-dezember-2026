@@ -9,9 +9,7 @@ namespace trafficlight::state {
 
     /**
      * Standardverhalten: Jede Operation ist unzulässig und wirft.
-     * Die konkreten Zustände überschreiben, was in ihnen erlaubt ist.
-     * (Rot und Grün erlauben im Moment beides. Die Standardimplementierung
-     * wird erst wichtig, wenn Zustände dazukommen, die nicht alles können.)
+     * Die konkreten Zustände überschreiben nur, was in ihnen erlaubt ist.
      */
     class AbstractTrafficLightState : public TrafficLightState {
     public:
@@ -22,6 +20,14 @@ namespace trafficlight::state {
         }
 
         void nextColor() override {
+            throw std::logic_error("Diese Funktion macht hier keinen Sinn.");
+        }
+
+        void switchOff() override {
+            throw std::logic_error("Diese Funktion macht hier keinen Sinn.");
+        }
+
+        void switchOn() override {
             throw std::logic_error("Diese Funktion macht hier keinen Sinn.");
         }
 
