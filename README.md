@@ -11,7 +11,7 @@
 | 1 | `Tag1_03FlyweightWeakPtr` | Flyweight (Erweiterung) | Strukturmuster | Pool mit `weak_ptr`, räumt sich selbst auf |
 | 1 | `tag1_04Visitor` | Visitor | Verhaltensmuster | Mitarbeiter einer Firma |
 | 1 | `tag1_05State` | State | Verhaltensmuster | Business mit Zustand A/B |
-| 1 | `tag1_06TrafficLight` | State | Verhaltensmuster | Ampel mit Aus/Rot/Grün |
+| 1 | `tag1_06TrafficLight` | State (Übung) | Verhaltensmuster | Ampel, Stufe 1: Rot und Grün |
 | 2 | `Tag2_01Observer` | Observer | Verhaltensmuster | Schwein, das zu fett wird |
 | 2 | `Tag2_02Command` | Command (+ Memento, Singleton, Factory) | Verhaltensmuster | Rechner mit Undo/Redo |
 | 2 | `Tag2_03Bank` | Composite + Iterator + Visitor | Struktur-/Verhaltensmuster | Konten und Kontogruppen |
@@ -91,3 +91,17 @@ Was der Visitor kostet: Kommt ein neuer Mitarbeitertyp hinzu, muss das Interface
 5. **Kontext:** `Business` hält beide Zustände als `const std::shared_ptr<State>` und den aktuellen als `current`. Seine Methoden delegieren nur an `current`. Die beiden Zustandsklassen sind `friend`, damit sie `current` setzen können, ohne dass `Business` öffentliche Setter braucht.
 6. **Zirkuläre Abhängigkeit:** Die Zustände kennen `Business`, `Business` kennt sie nur dem Namen nach (Vorwärtsdeklaration). Deshalb steht der Konstruktor von `Business` in `Business.cpp`, dort sind die Zustände vollständig bekannt.
 7. **`main`:** Zuerst druckt A, nach `changeToB()` druckt B. Ein zweites `changeToB()` ist in B nicht erlaubt und wirft. Der Fehler wird mit `try`/`catch` abgefangen und ausgegeben.
+
+### Ampel (`tag1_06TrafficLight`, Commits `2e2b084` und `e91d322`)
+
+Übung zum State-Pattern. Die Ampel wächst in Stufen. Bisher ist Stufe 1 fertig.
+
+**Stufe 1: Rot und Grün** (Musterlösung, Commit `e91d322`)
+
+1. **Start (Commit `2e2b084`):** Das Interface `TrafficLightState` ist vorgegeben, mit `getColor()` und `nextColor()`. Der Rest ist die Aufgabe.
+2. **Basisklasse:** `AbstractTrafficLightState` hält den Rückzeiger auf den Kontext und wirft bei jeder Operation `std::logic_error`. Rot und Grün brauchen das noch nicht, es wird erst wichtig, wenn Zustände dazukommen, die nicht alles können.
+3. **Zustände:** `RedState` und `GreenState` erben direkt von der Basisklasse. `getColor()` liefert „RED“ bzw. „GREEN“, `nextColor()` wechselt zum anderen Zustand.
+4. **Kontext:** `TrafficLight` hält beide Zustände als `const std::shared_ptr` und den aktuellen als `current`, startet bei Rot und delegiert nur. Die Zustände sind `friend`, damit sie `current` setzen können. Wie schon bei `Business` steht der Konstruktor in der `.cpp`, weil die Zustände dort vollständig bekannt sind.
+5. **`main`:** Fünfmal weiterschalten und die Farbe ausgeben: RED, GREEN, RED, GREEN, RED.
+
+Noch nicht enthalten: ein Zustand „Aus“ (mit `switchOn()` und `switchOff()`) und eine gemeinsame Basisklasse für Rot und Grün, die das Ausschalten einmal enthält. Sie folgen in den nächsten Stufen.
