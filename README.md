@@ -9,8 +9,8 @@
 | 1 | `tag1_02singleton` | Singleton | Erzeugungsmuster | Meyers-Singleton |
 | 1 | `tag1_03Flyweight` | Flyweight | Strukturmuster | Zeichen mit Attribut „fett" |
 | 1 | `Tag1_03FlyweightWeakPtr` | Flyweight (Erweiterung) | Strukturmuster | Pool mit `weak_ptr`, räumt sich selbst auf |
-| 1 | `tag1_04Visitor` | Visitor (Zwischenstand) | Verhaltensmuster | Mitarbeiter einer Firma |
-| 1 | `Tag1_05State` | State | Verhaltensmuster | Business mit Zustand A/B |
+| 1 | `tag1_04Visitor` | Visitor | Verhaltensmuster | Mitarbeiter einer Firma |
+| 1 | `tag1_05State` | State | Verhaltensmuster | Business mit Zustand A/B |
 | 1 | `Tag1_06TrafficLight` | State | Verhaltensmuster | Ampel mit Aus/Rot/Grün |
 | 2 | `Tag2_01Observer` | Observer | Verhaltensmuster | Schwein, das zu fett wird |
 | 2 | `Tag2_02Command` | Command (+ Memento, Singleton, Factory) | Verhaltensmuster | Rechner mit Undo/Redo |
@@ -68,15 +68,26 @@ Grundvariante (`tag1_03Flyweight`):
 
 Erweiterung (`Tag1_03FlyweightWeakPtr`): Der Pool hält nur `std::weak_ptr`. Sobald niemand mehr ein Objekt benutzt, wird es zerstört, und beim nächsten Zugriff entsteht es neu. Die Methode heißt dort `get_instance`.
 
-### Visitor (`tag1_04Visitor`, Commit `9e6ee51`, Zwischenstand)
-
-Der Visitor ist noch in der einfachen Form. Bisherige Schritte:
+### Visitor (`tag1_04Visitor`, Commits `9e6ee51` und `0d78591`)
 
 1. **Klassenhierarchie:** `AbstractMitarbeiter` (Name, `toString`, `operator<<`) mit den Unterklassen `GehaltsEmpfaenger` (Gehalt) und `LohnEmpfaenger` (Stundenlohn, Arbeitszeit).
 2. **Firma:** Sie verwaltet die Mitarbeiter als `std::reference_wrapper` im Vektor, besitzt sie also nicht. `addMitarbeiter` fügt hinzu, `removeMitarbeiter` entfernt per Adressvergleich (erase-remove). `ausgabe()` gibt alle über `operator<<` aus.
 3. **Das Problem:** Jede neue Operation auf allen Mitarbeitern (ausgeben, Kosten berechnen, …) würde bedeuten, alle Mitarbeiterklassen anzufassen.
 4. **Visitor-Interface:** `MitarbeiterVisitor` hat pro Mitarbeitertyp eine Methode `visit`. Vorwärtsdeklarationen genügen, ein zirkulärer `#include` entsteht nicht.
 5. **Double Dispatch:** `AbstractMitarbeiter` bekommt `accept(visitor)` (rein virtuell), jede konkrete Klasse ruft darin `visitor.visit(*this)` auf. Erst dort ist der konkrete Typ bekannt und der Compiler wählt die passende Überladung. Der direkte Aufruf `visitor.visit(mitarbeiter.get())` in der Firma geht nicht, weil die Firma nur `AbstractMitarbeiter` kennt. Das Beispiel steht noch als Kommentar in `Firma::iterate`.
-6. **Erster Visitor:** `PrintVisitor` gibt Mitarbeiter aus. `Firma::iterate(visitor)` ruft für jeden Mitarbeiter `accept` auf. `main` legt fünf Mitarbeiter an und ruft `firma.iterate(printVisitor)` auf.
+6. **Erster Visitor:** `PrintVisitor` gibt Mitarbeiter aus. `Firma::iterate(visitor)` ruft für jeden Mitarbeiter `accept` auf.
+7. **Zweiter Visitor:** `ResetArbeitszeitVisitor` setzt die Arbeitszeit der Lohnempfänger auf 0. Für Gehaltsempfänger tut er nichts. Dazu dient die Basisklasse `AbstractMitarbeiterVisitor`, deren `visit`-Methoden leer sind. Ein konkreter Visitor überschreibt nur, was ihn interessiert. Mit `using AbstractMitarbeiterVisitor::visit;` bleiben die nicht überschriebenen Überladungen sichtbar.
+8. **`init` und `dispose`:** Das Interface bekommt zwei weitere Methoden. `Firma::iterate` ruft `init()` einmal vor dem ersten und `dispose()` einmal nach dem letzten Mitarbeiter auf. In der Basisklasse sind sie leer. `PrintVisitor` erbt jetzt ebenfalls von `AbstractMitarbeiterVisitor`.
+9. **Dritter Visitor:** `StatistikVisitor` zählt Lohnempfänger und Gehaltsempfänger in einem Durchlauf. `init()` setzt die Zähler zurück, `dispose()` gibt die Statistik aus. Die Gesamtzahl wird nicht mitgezählt, sondern als Summe der beiden Gruppen berechnet. Zugriff über drei Getter und `operator<<`.
 
-Angelegt, aber noch nicht benutzt: `AbstractMitarbeiterVisitor` (Basisklasse, deren `visit`-Methoden nichts tun) und `removeMitarbeiter`. Die Fortsetzung folgt nach der Pause.
+Was der Visitor kostet: Kommt ein neuer Mitarbeitertyp hinzu, muss das Interface und damit jeder Visitor erweitert werden. Dafür lassen sich neue Operationen ergänzen, ohne die Mitarbeiterklassen zu ändern.
+
+### State (`tag1_05State`, Commit `0d78591`)
+
+1. **Das Problem:** Das Verhalten von `Business` hängt vom Zustand (A oder B) ab. Ohne das Pattern stünde in jeder Methode ein `if` oder `switch` über den Zustand.
+2. **State-Interface:** `State` enthält alle zustandsabhängigen Operationen: `drucken()`, `changeToA()` und `changeToB()`.
+3. **Basisklasse mit Standardverhalten:** `AbstractState` wirft bei jeder Operation `std::logic_error` („in diesem Zustand nicht erlaubt“). Die konkreten Zustände überschreiben nur, was in ihnen erlaubt ist. Die Basisklasse hält einen Rückzeiger auf den Kontext, damit ein Zustand den Wechsel selbst auslösen kann. Das ist ein roher Zeiger ohne Besitz, denn der Kontext besitzt die Zustände.
+4. **Konkrete Zustände:** `StateA` darf drucken und nach B wechseln, `StateB` darf drucken und nach A wechseln. Der Wechsel setzt `current` im Kontext.
+5. **Kontext:** `Business` hält beide Zustände als `const std::shared_ptr<State>` und den aktuellen als `current`. Seine Methoden delegieren nur an `current`. Die beiden Zustandsklassen sind `friend`, damit sie `current` setzen können, ohne dass `Business` öffentliche Setter braucht.
+6. **Zirkuläre Abhängigkeit:** Die Zustände kennen `Business`, `Business` kennt sie nur dem Namen nach (Vorwärtsdeklaration). Deshalb steht der Konstruktor von `Business` in `Business.cpp`, dort sind die Zustände vollständig bekannt.
+7. **`main`:** Zuerst druckt A, nach `changeToB()` druckt B. Ein zweites `changeToB()` ist in B nicht erlaubt und wirft. Der Fehler wird mit `try`/`catch` abgefangen und ausgegeben.
