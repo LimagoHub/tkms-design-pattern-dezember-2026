@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/tag1_02singeleton.iml" filepath="$PROJECT_DIR$/.idea/tag1_02singeleton.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/tag1_03Flyweight.iml" filepath="$PROJECT_DIR$/.idea/tag1_03Flyweight.iml" />
     </modules>
   </component>
 </project>
