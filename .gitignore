@@ -645,3 +645,6 @@ FodyWeavers.xsd
 .claude/
 CLAUDE.md
 CLAUDE_NOTES.md
+
+# Git-Bash-Absturzprotokolle
+*.stackdump
