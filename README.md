@@ -177,3 +177,25 @@ Ein eigener Container, den man durchlaufen kann, ohne zu wissen, wie er die Elem
 7. **Kategorie:** Der Iterator ist ein Forward-Iterator, er läuft nur vorwärts und lässt sich mehrfach durchlaufen. Die Kommentare im Code ordnen ihn ein: Input, Output, Forward, Bidirectional, Random Access.
 8. **`begin()` und `end()`:** Je einmal für den veränderbaren und einmal für den `const`-Container. `end()` zeigt hinter das letzte Element, das ist die Konvention der STL. So braucht es kein `const_cast`.
 9. **`main`:** Vier Wege über denselben Container: Range-for schreibend (`auto &`), Range-for lesend (`auto const &`), klassische Schleife mit `++iter` (so übersetzt der Compiler Range-for) und `std::for_each` mit einem Lambda. Am Ende summiert `std::accumulate` über einen `const Integers &`: 10 mal 101 ergibt 1010.
+
+### Builder (`Tag2_05Builder`)
+
+Ein Objekt Schritt für Schritt zusammensetzen, statt es mit einem langen Konstruktor zu erzeugen.
+
+1. **Das Problem:** `Person` hat vier Textfelder: Anrede, Vorname, Nachname und Ort. Der Konstruktor `Person(anrede, vorname, nachname, ort)` ist leicht zu verwechseln, denn alle vier Parameter haben denselben Typ. Der Compiler merkt es nicht, wenn Vor- und Nachname vertauscht sind. Außerdem sind nicht immer alle Angaben da.
+2. **Die Person:** Sie hat Getter, Setter (mit `std::string_view` als Parameter) und `operator<<`. Der lange Konstruktor bleibt bestehen.
+3. **Der Builder als verschachtelte Klasse:** `Person::PersonBuilder` darf die Person anlegen. Sein Konstruktor ist `private`, und `Person` ist `friend`. Nur `Person` kann also einen Builder erzeugen, von außen führt der Weg über die statische Methode `Person::builder()`.
+4. **Fluent API:** Jede `with...()`-Methode setzt ein Feld und gibt `*this` als Referenz zurück. Dadurch lassen sich die Aufrufe verketten, und der Aufruf liest sich wie ein Satz mit benannten Angaben: `Person::builder().withAnrede("Frau").withNachname("Musterfrau").withOrt("Musterstadt").build()`. Nicht genannte Felder bleiben leer.
+5. **`build()` liefert eine Kopie:** Der Builder hält seine Person als `shared_ptr` und gibt mit `std::make_shared<Person>(*person)` ein neues Objekt heraus, keinen Zeiger auf sein eigenes. Würde er sein Objekt zurückgeben, veränderte jedes weitere `with...()` auch die schon gebaute Person. In `build()` ist außerdem der Platz für Prüfungen („Nachname ist Pflicht“).
+6. **`main`:** Baut eine Person ohne Vornamen und gibt sie aus.
+
+### Builder als Alternative zur Factory (`Tag2_05BuilderCalculator`)
+
+Dieselbe Aufgabe wie bei der Factory (`Tag1_01Factory`): Der Rechner soll wahlweise mit Logging und Zugriffsschutz ausgestattet werden. Diesmal mit einem Builder statt mit einem Options-Objekt.
+
+1. **Ausgangslage:** `Calculator`, `CalculatorImpl`, `CalculatorLogger`, `CalculatorSecure` und `Client` kommen unverändert aus dem Decorator- und Factory-Beispiel. Der Client kennt nur das Interface `Calculator`.
+2. **Der Builder:** `CalculatorBuilder` merkt sich in zwei Schaltern, ob `withLogging()` und `withSecure()` aufgerufen wurden. Beide Methoden geben wie beim `PersonBuilder` `*this` zurück. Der Aufruf liest sich so: `CalculatorBuilder().withLogging().withSecure().build()`.
+3. **`build()` baut die Kette:** Es beginnt mit `CalculatorImpl`, packt bei Bedarf den `CalculatorLogger` darum und zuletzt `CalculatorSecure`. Die Reihenfolge ist fest, von innen nach außen. Deshalb spielt die Reihenfolge der `with`-Aufrufe keine Rolle. Secure steht außen, damit die Zugangsprüfung vor allem anderen läuft.
+4. **`build()` ist `const`:** Der Builder bleibt unverändert und baut bei jedem Aufruf eine neue Kette. Man kann ihn weiterverwenden.
+5. **`main`:** Vier Fälle: nackter Rechner, nur Logging, Logging und Secure (mit vertauschten `with`-Aufrufen) und ein wiederverwendeter Builder. Dort baut derselbe Builder erst einen Rechner mit Logging und, nach `withSecure()`, einen zweiten mit Logging und Secure. Der erste bleibt davon unberührt.
+6. **Factory oder Builder?** Beide lösen dasselbe Problem. Die Factory ist kürzer, wenn es wenige feste Varianten gibt. Der Builder lohnt sich, wenn viele optionale Angaben dazukommen oder die Angaben nacheinander gesammelt werden.
