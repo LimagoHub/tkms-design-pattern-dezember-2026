@@ -13,20 +13,20 @@ class AbstractState : public State {
 public:
     explicit AbstractState(Business *business) : business(business) {}
 
-    void drucken() override {
+    auto drucken() -> void override {
         throw std::logic_error("Diese Funktion macht hier keinen Sinn.");
     }
 
-    void changeToA() override {
+    auto changeToA() -> void override {
         throw std::logic_error("Diese Funktion macht hier keinen Sinn.");
     }
 
-    void changeToB() override {
+    auto changeToB() -> void override {
         throw std::logic_error("Diese Funktion macht hier keinen Sinn.");
     }
 
 protected:
-    Business *getBusiness() const { return business; }
+    auto getBusiness() const -> Business * { return business; }
 
 private:
     // Rückzeiger auf den Kontext, damit der Zustand den Wechsel selbst auslösen kann.

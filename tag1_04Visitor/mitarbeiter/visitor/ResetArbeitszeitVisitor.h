@@ -17,7 +17,7 @@ namespace mitarbeiter::visitor {
         // visit-Überladung für GehaltsEmpfaenger.
         using AbstractMitarbeiterVisitor::visit;
 
-        void visit(LohnEmpfaenger &lohnEmpfaenger) override {
+        auto visit(LohnEmpfaenger &lohnEmpfaenger) -> void override {
             lohnEmpfaenger.setArbeitszeit(0);
         }
     };

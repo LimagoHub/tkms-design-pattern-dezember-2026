@@ -17,29 +17,29 @@ namespace mitarbeiter::visitor {
         // Ohne diese Zeile verdeckt die Überschreibung unten die geerbten Methoden gleichen Namens.
         using AbstractMitarbeiterVisitor::visit;
 
-        void init() override {
+        auto init() -> void override {
             lohnEmpfaenger = 0;
             gehaltsEmpfaenger = 0;
         }
 
         // Nach dem Durchlauf gibt der Visitor seine Statistik selbst aus.
-        void dispose() override {
+        auto dispose() -> void override {
             std::cout << *this << "\n";
         }
 
-        void visit(LohnEmpfaenger &) override {
+        auto visit(LohnEmpfaenger &) -> void override {
             ++lohnEmpfaenger;
         }
 
-        void visit(GehaltsEmpfaenger &) override {
+        auto visit(GehaltsEmpfaenger &) -> void override {
             ++gehaltsEmpfaenger;
         }
 
-        std::size_t getAnzahlLohnEmpfaenger() const { return lohnEmpfaenger; }
-        std::size_t getAnzahlGehaltsEmpfaenger() const { return gehaltsEmpfaenger; }
-        std::size_t getAnzahlMitarbeiter() const { return lohnEmpfaenger + gehaltsEmpfaenger; }
+        auto getAnzahlLohnEmpfaenger() const -> std::size_t { return lohnEmpfaenger; }
+        auto getAnzahlGehaltsEmpfaenger() const -> std::size_t { return gehaltsEmpfaenger; }
+        auto getAnzahlMitarbeiter() const -> std::size_t { return lohnEmpfaenger + gehaltsEmpfaenger; }
 
-        friend std::ostream &operator<<(std::ostream &os, const StatistikVisitor &statistik) {
+        friend auto operator<<(std::ostream &os, const StatistikVisitor &statistik) -> std::ostream & {
             return os << "Lohnempfänger: " << statistik.lohnEmpfaenger
                       << ", Gehaltsempfänger: " << statistik.gehaltsEmpfaenger
                       << ", Mitarbeiter gesamt: " << statistik.getAnzahlMitarbeiter();

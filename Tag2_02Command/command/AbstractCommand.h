@@ -34,7 +34,7 @@ namespace command {
             return false;
         }
     protected:
-        virtual void doAction() = 0;
+        virtual auto doAction() -> void = 0;
 
     private:
         CalcMementoPointer memento;

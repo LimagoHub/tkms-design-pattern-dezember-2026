@@ -29,11 +29,11 @@ namespace math {
         //
         // Rückgabe als unique_ptr: Der Aufrufer wird Eigentümer. Wer ein
         // shared_ptr braucht, kann ein unique_ptr jederzeit dorthin verschieben.
-        static std::unique_ptr<Calculator> create() {
+        static auto create() -> std::unique_ptr<Calculator> {
             return create(Options{});
         }
 
-        static std::unique_ptr<Calculator> create(const Options &options) {
+        static auto create(const Options &options) -> std::unique_ptr<Calculator> {
             std::unique_ptr<Calculator> calc = std::make_unique<CalculatorImpl>();
 
             // Feste Reihenfolge, von innen nach außen. Secure steht ganz außen,

@@ -23,7 +23,7 @@ namespace command {
         }
 
     protected:
-        void doAction() override {
+        auto doAction() -> void override {
             Calc::getInstance()->mult(value);
         }
 

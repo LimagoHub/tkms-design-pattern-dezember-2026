@@ -6,7 +6,7 @@
 #include "math/CalculatorLogger.h"
 #include "math/CalculatorSecure.h"
 
-int main() {
+auto main() -> int {
 
     std::unique_ptr<math::Calculator> calculator;
     calculator = std::make_unique<math::CalculatorImpl>();

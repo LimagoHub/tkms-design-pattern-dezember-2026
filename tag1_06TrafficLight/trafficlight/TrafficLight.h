@@ -30,10 +30,10 @@ namespace trafficlight {
     public:
         TrafficLight();
 
-        std::string getColor();
-        void nextColor();
-        void switchOn();
-        void switchOff();
+        auto getColor() -> std::string;
+        auto nextColor() -> void;
+        auto switchOn() -> void;
+        auto switchOff() -> void;
 
     private:
         const TrafficLightStatePointer red;

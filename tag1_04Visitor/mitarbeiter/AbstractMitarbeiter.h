@@ -15,19 +15,19 @@ namespace mitarbeiter {
 
     public:
         virtual ~AbstractMitarbeiter() = default;
-        const std::string &getName() const { return name; }
-        void setName(const std::string &newName) { name = newName; }
+        auto getName() const -> const std::string & { return name; }
+        auto setName(const std::string &newName) -> void { name = newName; }
 
-        virtual std::string toString() const {
+        virtual auto toString() const -> std::string {
             return "Name = " + getName();
         }
 
-        friend std::ostream &operator<<(std::ostream &os, const AbstractMitarbeiter &mitarbeiter) {
+        friend auto operator<<(std::ostream &os, const AbstractMitarbeiter &mitarbeiter) -> std::ostream & {
             return os << mitarbeiter.toString();
         }
 
         // Einstiegspunkt für Visitors. Jede konkrete Klasse ruft visit(*this) auf.
-        virtual void accept(visitor::MitarbeiterVisitor &visitor) = 0;
+        virtual auto accept(visitor::MitarbeiterVisitor &visitor) -> void = 0;
 
     protected:
         explicit AbstractMitarbeiter(const std::string &name) : name(name) {}

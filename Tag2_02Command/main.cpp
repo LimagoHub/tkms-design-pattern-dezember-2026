@@ -4,7 +4,7 @@
 #include "command/Command.h"
 #include "command/CommandHistory.h"
 using CommandPointer = std::shared_ptr<command::Command>;
-int main() {
+auto main() -> int {
     std::string line;
     command::CommandHistory history;
 

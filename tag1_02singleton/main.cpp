@@ -1,12 +1,12 @@
 #include <iostream>
 #include "Singleton.h"
 
-void anderesModul() {
+auto anderesModul() -> void {
     // Kein Übergeben nötig: Der Zugriff geht über die statische Methode.
     Singleton::instance().log("Meldung aus anderesModul()");
 }
 
-int main() {
+auto main() -> int {
     std::cout << "main startet (noch kein Singleton erzeugt)\n";
 
     Singleton &a = Singleton::instance();   // erster Aufruf -> Konstruktor läuft jetzt

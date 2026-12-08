@@ -7,7 +7,7 @@
 #include "mitarbeiter/visitor/ResetArbeitszeitVisitor.h"
 #include "mitarbeiter/visitor/StatistikVisitor.h"
 
-int main() {
+auto main() -> int {
     // Die Mitarbeiter werden vor der Firma angelegt und leben damit länger.
     mitarbeiter::GehaltsEmpfaenger g1("Schmidt", 2000);
     mitarbeiter::GehaltsEmpfaenger g2("Mueller", 1500);

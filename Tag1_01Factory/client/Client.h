@@ -17,7 +17,7 @@ namespace client {
         explicit Client(std::unique_ptr<math::Calculator> calculator)
                 : calculator_(std::move(calculator)) {}
 
-        void go() {
+        auto go() -> void {
             // Ergebnisse erst berechnen, dann ausgeben: Sonst liefe die Log-Ausgabe
             // eines Decorators mitten in die Zeile "3 + 4 = ..." hinein.
             const double sum = calculator_->add(3, 4);

@@ -16,12 +16,12 @@ namespace math {
             : calculator(std::move(calculator)) {
         }
 
-        double add(double a, double b) override {
+        auto add(double a, double b) -> double override {
             std::cout << "Du kommst hier nicht rein" << std::endl;
             return calculator->add(a, b);
         }
 
-        double sub(double a, double b) override {
+        auto sub(double a, double b) -> double override {
             return calculator->sub(a, b);
         }
     };

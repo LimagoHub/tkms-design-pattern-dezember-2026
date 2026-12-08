@@ -18,30 +18,30 @@ public:
     }
 
     // Beobachter für das Ereignis "zu schwer" anmelden. Der Listener bekommt das Schwein.
-    void addPigTooFatListener(const std::function<void(Schwein *)> &listener) {
+    auto addPigTooFatListener(const std::function<void(Schwein *)> &listener) -> void {
         listeners.emplace_back(listener);
     }
 
-    [[nodiscard]] std::string get_name() const {
+    [[nodiscard]] auto get_name() const -> std::string {
         return name;
     }
 
-    void set_name(const std::string &name) {
+    auto set_name(const std::string &name) -> void {
         if (name == this->name) return ;
         const std::string oldName = this->name;
         this->name = name;
         propertyChangedEvent.fire({this, "name", oldName, name});
     }
 
-    [[nodiscard]] int get_gewicht() const {
+    [[nodiscard]] auto get_gewicht() const -> int {
         return gewicht;
     }
 
-    void fuettern() {
+    auto fuettern() -> void {
         set_gewicht(get_gewicht() + 1);
     }
 
-    friend std::ostream & operator<<(std::ostream &os, const Schwein &obj) {
+    friend auto operator<<(std::ostream &os, const Schwein &obj) -> std::ostream & {
         return os
                << "name: " << obj.name
                << " gewicht: " << obj.gewicht;
@@ -54,13 +54,13 @@ private:
     static constexpr int MAX_WEIGHT = 20;
 
     std::vector<std::function<void(Schwein *)>> listeners;
-    void firePigTooFatEvent() {
+    auto firePigTooFatEvent() -> void {
         for (const auto &listener : listeners) {
             listener(this);
         }
     }
 
-    void set_gewicht(int gewicht) {
+    auto set_gewicht(int gewicht) -> void {
         if (gewicht == this->gewicht) return;
         int altesGewicht = this->gewicht;
         this->gewicht = gewicht;

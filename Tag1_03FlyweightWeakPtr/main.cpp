@@ -5,7 +5,7 @@
 #include <vector>
 #include "AttributedCharacter.h"
 
-int main() {
+auto main() -> int {
     // --- 1. Gleiche Kombination -> gleiches Objekt --------------------------
     auto a1 = AttributedCharacter::get_instance('A', false);
     auto a2 = AttributedCharacter::get_instance('A', false);

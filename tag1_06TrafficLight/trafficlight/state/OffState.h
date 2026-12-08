@@ -9,7 +9,7 @@ namespace trafficlight::state {
     public:
         using AbstractTrafficLightState::AbstractTrafficLightState;
 
-        void switchOn() override {
+        auto switchOn() -> void override {
             getTrafficLight()->current = getTrafficLight()->red;
         }
     };

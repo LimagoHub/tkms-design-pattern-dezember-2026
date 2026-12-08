@@ -16,12 +16,12 @@ public:
 
 
     // Zustand sichern. Nach außen sieht man nur das leere Interface.
-    std::shared_ptr<SchweineMemento> getMemento() const {
+    auto getMemento() const -> std::shared_ptr<SchweineMemento> {
         return std::make_shared<MySchweineMemento>(name, gewicht);
     }
 
     // Zustand wiederherstellen.
-    void setMemento(const std::shared_ptr<SchweineMemento> &memento) {
+    auto setMemento(const std::shared_ptr<SchweineMemento> &memento) -> void {
         // Nur das Schwein kennt den konkreten Typ und kann das Memento "öffnen".
         auto myMemento = std::dynamic_pointer_cast<MySchweineMemento>(memento);
         if (!myMemento) {
@@ -31,22 +31,22 @@ public:
         setGewicht(myMemento->getGewicht());
     }
 
-    const std::string &getName() const { return name; }
+    auto getName() const -> const std::string & { return name; }
 
-    void setName(const std::string &neuerName) {
+    auto setName(const std::string &neuerName) -> void {
               // keine Änderung -> kein Ereignis
 
         name = neuerName;
 
     }
 
-    int getGewicht() const { return gewicht; }
+    auto getGewicht() const -> int { return gewicht; }
 
-    void fuettern() {
+    auto fuettern() -> void {
         setGewicht(getGewicht() + 1);
     }
 
-    friend std::ostream &operator<<(std::ostream &os, const Schwein &schwein) {
+    friend auto operator<<(std::ostream &os, const Schwein &schwein) -> std::ostream & {
         return os << "Schwein name: " << schwein.name << " gewicht: " << schwein.gewicht;
     }
 
@@ -55,7 +55,7 @@ public:
 private:
 
 
-    void setGewicht(int neuesGewicht) {
+    auto setGewicht(int neuesGewicht) -> void {
 
         gewicht = neuesGewicht;
 
@@ -77,8 +77,8 @@ private:
     public:
         MySchweineMemento(const std::string &name, int gewicht) : name(name), gewicht(gewicht) {}
 
-        const std::string &getName() const { return name; }
-        int getGewicht() const { return gewicht; }
+        auto getName() const -> const std::string & { return name; }
+        auto getGewicht() const -> int { return gewicht; }
 
     private:
         const std::string name;

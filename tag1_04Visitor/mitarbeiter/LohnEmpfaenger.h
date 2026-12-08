@@ -12,19 +12,19 @@ namespace mitarbeiter {
         LohnEmpfaenger(const std::string &name, double stundenlohn, double arbeitszeit)
                 : AbstractMitarbeiter(name), stundenlohn(stundenlohn), arbeitszeit(arbeitszeit) {}
 
-        std::string toString() const override {
+        auto toString() const -> std::string override {
             return AbstractMitarbeiter::toString()
                    + ", Stundenlohn = " + std::to_string(stundenlohn)
                    + ", Arbeitszeit = " + std::to_string(arbeitszeit);
         }
 
-        double getStundenlohn() const { return stundenlohn; }
-        void setStundenlohn(double newStundenlohn) { stundenlohn = newStundenlohn; }
+        auto getStundenlohn() const -> double { return stundenlohn; }
+        auto setStundenlohn(double newStundenlohn) -> void { stundenlohn = newStundenlohn; }
 
-        double getArbeitszeit() const { return arbeitszeit; }
-        void setArbeitszeit(double newArbeitszeit) { arbeitszeit = newArbeitszeit; }
+        auto getArbeitszeit() const -> double { return arbeitszeit; }
+        auto setArbeitszeit(double newArbeitszeit) -> void { arbeitszeit = newArbeitszeit; }
 
-        void accept(visitor::MitarbeiterVisitor &visitor) override {
+        auto accept(visitor::MitarbeiterVisitor &visitor) -> void override {
             visitor.visit(*this);
         }
     private:

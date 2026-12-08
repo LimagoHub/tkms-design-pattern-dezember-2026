@@ -15,11 +15,11 @@ namespace mitarbeiter::visitor {
      */
     class PrintVisitor : public AbstractMitarbeiterVisitor {
     public:
-        void visit(LohnEmpfaenger &lohnEmpfaenger) override {
+        auto visit(LohnEmpfaenger &lohnEmpfaenger) -> void override {
             std::cout << lohnEmpfaenger << "\n";
         }
 
-        void visit(GehaltsEmpfaenger &gehaltsEmpfaenger) override {
+        auto visit(GehaltsEmpfaenger &gehaltsEmpfaenger) -> void override {
             std::cout << gehaltsEmpfaenger << "\n";
         }
     };

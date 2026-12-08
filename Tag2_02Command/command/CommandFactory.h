@@ -10,6 +10,7 @@
 
 #include "Command.h"
 #include "AddCommand.h"
+#include "ClearCommand.h"
 #include "SubCommand.h"
 #include "MultCommand.h"
 #include "DivCommand.h"
@@ -22,7 +23,7 @@ namespace command {
         using CommandPointer = std::shared_ptr<Command>;
         using StringVector = std::vector<std::string>;
 
-        static CommandPointer create(const std::string &line) {
+        static auto create(const std::string &line) -> CommandPointer {
             const StringVector tokens = tokenizeLine(line);
             if (tokens.empty()) return nullptr;
             CommandPointer result = nullptr;
@@ -36,6 +37,8 @@ namespace command {
                 result = std::make_shared<DivCommand>();
             } else if (tokens[0] == "Print") {
                 result = std::make_shared<PrintCommand>();
+            }else if (tokens[0] == "Clear") {
+                result = std::make_shared<ClearCommand>();
             }
             if (result) result->parse(tokens);
             return result;
@@ -43,7 +46,7 @@ namespace command {
 
 
     private:
-        static StringVector tokenizeLine(const std::string &line) {
+        static auto tokenizeLine(const std::string &line) -> StringVector {
             const auto regex = std::regex{R"(\s+)"};   // an Leerzeichen trennen
             return StringVector(
                     std::sregex_token_iterator{line.begin(), line.end(), regex, -1},

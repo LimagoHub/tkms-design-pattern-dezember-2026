@@ -9,7 +9,7 @@
 namespace command {
     class ClearCommand: public AbstractCommand {
     protected:
-        void doAction() override {
+        auto doAction() -> void override {
             Calc::getInstance()->clear();
         }
     };

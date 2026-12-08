@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include "trafficlight/TrafficLight.h"
 
-int main() {
+auto main() -> int {
     trafficlight::TrafficLight trafficLight;
 
     // Im Zustand "Aus" ist nextColor() nicht erlaubt.

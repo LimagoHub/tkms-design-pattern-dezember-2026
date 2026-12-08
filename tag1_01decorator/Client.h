@@ -13,7 +13,7 @@ class Client {
     std::unique_ptr<math::Calculator> calculator;
     public:
         explicit Client(std::unique_ptr<math::Calculator> calculator) : calculator(std::move(calculator)) {}
-        void go() {
+        auto go() -> void {
 
 
             std::cout << calculator->add(1, 2) << std::endl;

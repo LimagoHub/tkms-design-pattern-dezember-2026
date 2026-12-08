@@ -10,14 +10,14 @@ namespace math {
      */
     class CalculatorImpl final : public Calculator {
     public:
-        double add(double a, double b) override { return a + b; }
+        auto add(double a, double b) -> double override { return a + b; }
 
         // Absicht: sub wird über add ausgedrückt.
         // Wichtig für das Decorator-Verständnis: Dieser Aufruf geht direkt an
         // CalculatorImpl::add und NICHT zurück durch die Decorators. Ein Logger
         // sieht deshalb nur "sub", nie das interne "add". Decorators umhüllen
         // das Objekt von außen und bekommen interne Aufrufe nicht mit.
-        double sub(double a, double b) override { return add(a, -b); }
+        auto sub(double a, double b) -> double override { return add(a, -b); }
     };
 
 } // namespace math

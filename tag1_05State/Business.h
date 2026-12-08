@@ -16,9 +16,9 @@ class Business {
 public:
     Business();
 
-    void drucken() { current->drucken(); }
-    void changeToA() { current->changeToA(); }
-    void changeToB() { current->changeToB(); }
+    auto drucken() -> void { current->drucken(); }
+    auto changeToA() -> void { current->changeToA(); }
+    auto changeToB() -> void { current->changeToB(); }
 private:
     const std::shared_ptr<State> stateA;
     const std::shared_ptr<State> stateB;

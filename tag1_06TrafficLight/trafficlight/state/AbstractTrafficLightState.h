@@ -15,24 +15,24 @@ namespace trafficlight::state {
     public:
         explicit AbstractTrafficLightState(TrafficLight *trafficLight) : trafficLight_(trafficLight) {}
 
-        std::string getColor() override {
+        auto getColor() -> std::string override {
             throw std::logic_error("Diese Funktion macht hier keinen Sinn.");
         }
 
-        void nextColor() override {
+        auto nextColor() -> void override {
             throw std::logic_error("Diese Funktion macht hier keinen Sinn.");
         }
 
-        void switchOff() override {
+        auto switchOff() -> void override {
             throw std::logic_error("Diese Funktion macht hier keinen Sinn.");
         }
 
-        void switchOn() override {
+        auto switchOn() -> void override {
             throw std::logic_error("Diese Funktion macht hier keinen Sinn.");
         }
 
     protected:
-        TrafficLight *getTrafficLight() const { return trafficLight_; }
+        auto getTrafficLight() const -> TrafficLight * { return trafficLight_; }
 
     private:
         TrafficLight *trafficLight_;   // Kontext, ohne Besitz

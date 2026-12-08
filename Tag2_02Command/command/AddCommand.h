@@ -23,7 +23,7 @@ namespace command {
         }
 
 
-        void doAction() override {
+        auto doAction() -> void override {
             Calc::getInstance()->add(value);
         }
 

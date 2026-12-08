@@ -9,10 +9,10 @@ namespace trafficlight::state {
     public:
         virtual ~TrafficLightState() = default;
 
-        virtual std::string getColor() = 0;   // Fachlogik
-        virtual void nextColor() = 0;         // Zustandswechsel Rot <-> Grün
-        virtual void switchOff() = 0;         // Zustandswechsel -> Aus
-        virtual void switchOn() = 0;          // Zustandswechsel Aus -> Rot
+        virtual auto getColor() -> std::string = 0;   // Fachlogik
+        virtual auto nextColor() -> void = 0;         // Zustandswechsel Rot <-> Grün
+        virtual auto switchOff() -> void = 0;         // Zustandswechsel -> Aus
+        virtual auto switchOn() -> void = 0;          // Zustandswechsel Aus -> Rot
     };
 
 } // namespace trafficlight::state

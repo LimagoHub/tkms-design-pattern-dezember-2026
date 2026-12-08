@@ -13,9 +13,9 @@ namespace trafficlight {
     }
 
     // Alle Operationen delegieren nur an den aktuellen Zustand.
-    std::string TrafficLight::getColor() { return current->getColor(); }
-    void TrafficLight::nextColor() { current->nextColor(); }
-    void TrafficLight::switchOff() { current->switchOff(); }
-    void TrafficLight::switchOn() { current->switchOn(); }
+    auto TrafficLight::getColor() -> std::string { return current->getColor(); }
+    auto TrafficLight::nextColor() -> void { current->nextColor(); }
+    auto TrafficLight::switchOff() -> void { current->switchOff(); }
+    auto TrafficLight::switchOn() -> void { current->switchOn(); }
 
 } // namespace trafficlight

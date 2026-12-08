@@ -9,9 +9,9 @@ namespace trafficlight::state {
     public:
         using AbstractTrafficLightColorState::AbstractTrafficLightColorState;
 
-        std::string getColor() override { return "GREEN"; }
+        auto getColor() -> std::string override { return "GREEN"; }
 
-        void nextColor() override {
+        auto nextColor() -> void override {
             getTrafficLight()->current = getTrafficLight()->red;
         }
     };

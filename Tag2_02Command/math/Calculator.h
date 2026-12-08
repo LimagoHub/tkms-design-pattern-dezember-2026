@@ -12,18 +12,18 @@ namespace math {
     class Calculator {
 
         public:
-        [[nodiscard]] static std::shared_ptr<Calculator> getInstance() {
+        [[nodiscard]] static auto getInstance() -> std::shared_ptr<Calculator> {
             // new statt make_shared: Der Konstruktor ist privat.
             static std::shared_ptr<Calculator> instance{new Calculator{}};
             return instance;
         }
 
         // --- Memento ---------------------------------------------------------
-        std::shared_ptr<CalculatorMemento> getMemento() const {
+        auto getMemento() const -> std::shared_ptr<CalculatorMemento> {
             return std::make_shared<MyCalculatorMemento>(memory);
         }
 
-        void setMemento(const std::shared_ptr<CalculatorMemento> &memento) {
+        auto setMemento(const std::shared_ptr<CalculatorMemento> &memento) -> void {
             // Der Cast liefert nullptr, wenn kein Memento dieses Rechners übergeben wurde.
             auto myMemento = std::dynamic_pointer_cast<MyCalculatorMemento>(memento);
             if (!myMemento) {
@@ -33,13 +33,13 @@ namespace math {
         }
 
         // --- Fachlogik -------------------------------------------------------
-        double getMemory() const { return memory; }
-        void print() const { std::cout << memory << std::endl; }
-        void clear() { memory = 0; }
-        void add(double value) { memory += value; }
-        void sub(double value) { memory -= value; }
-        void mult(double value) { memory *= value; }
-        void div(double value) {
+        auto getMemory() const -> double { return memory; }
+        auto print() const -> void { std::cout << memory << std::endl; }
+        auto clear() -> void { memory = 0; }
+        auto add(double value) -> void { memory += value; }
+        auto sub(double value) -> void { memory -= value; }
+        auto mult(double value) -> void { memory *= value; }
+        auto div(double value) -> void {
             if (value == 0) {
                 throw std::domain_error("Calculator::div: Division durch 0");
             }
@@ -49,7 +49,7 @@ namespace math {
     private:
         Calculator() = default;
 
-        void setMemory(double newMemory) { memory = newMemory; }
+        auto setMemory(double newMemory) -> void { memory = newMemory; }
 
         /**
          * Das echte Memento ist PRIVAT und im Calculator verschachtelt.
@@ -59,7 +59,7 @@ namespace math {
         class MyCalculatorMemento : public CalculatorMemento {
         public:
             explicit MyCalculatorMemento(double memory) : memory(memory) {}
-            double getMemory() const { return memory; }
+            auto getMemory() const -> double { return memory; }
 
         private:
             const double memory;

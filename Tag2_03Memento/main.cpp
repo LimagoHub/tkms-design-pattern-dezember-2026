@@ -1,6 +1,6 @@
 #include <iostream>
 #include "tiere/Schwein.h"
-int main() {
+auto main() -> int {
     Schwein s{"Miss piggy"};
 
     std::cout << s << std::endl;

@@ -7,7 +7,7 @@
 
 using math::CalculatorFactory;
 
-int main() {
+auto main() -> int {
     // 1. Standard: nackter Rechner (alle Optionen aus).
     std::cout << "--- Standard ---\n";
     client::Client plain{CalculatorFactory::create()};

@@ -26,11 +26,11 @@ namespace mitarbeiter::visitor {
 
         // Vor und nach dem Durchlauf: Firma::iterate ruft init() einmal vor dem ersten
         // und dispose() einmal nach dem letzten Mitarbeiter. Für Zähler, Summen, Aufräumen.
-        virtual void init() = 0;
-        virtual void dispose() = 0;
+        virtual auto init() -> void = 0;
+        virtual auto dispose() -> void = 0;
 
-        virtual void visit(LohnEmpfaenger &lohnEmpfaenger) = 0;
-        virtual void visit(GehaltsEmpfaenger &gehaltsEmpfaenger) = 0;
+        virtual auto visit(LohnEmpfaenger &lohnEmpfaenger) -> void = 0;
+        virtual auto visit(GehaltsEmpfaenger &gehaltsEmpfaenger) -> void = 0;
     };
 
 } // namespace mitarbeiter::visitor

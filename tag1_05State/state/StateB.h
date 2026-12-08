@@ -13,11 +13,11 @@ class StateB : public AbstractState{
 public:
     using AbstractState::AbstractState;
 
-    void drucken() override {
+    auto drucken() -> void override {
         std::cout << "Hier druckt B" << std::endl;
     }
 
-    void changeToA() override {
+    auto changeToA() -> void override {
         getBusiness()->current = getBusiness()->stateA;
     }
 };

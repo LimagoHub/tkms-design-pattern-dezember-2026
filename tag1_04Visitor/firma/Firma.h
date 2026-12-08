@@ -15,14 +15,14 @@
 namespace firma {
     class Firma {
     public:
-        void addMitarbeiter(mitarbeiter::AbstractMitarbeiter &mitarbeiter) {
+        auto addMitarbeiter(mitarbeiter::AbstractMitarbeiter &mitarbeiter) -> void {
             mitarbeiters.push_back(std::ref(mitarbeiter));
         }
 
         // Entfernt den Mitarbeiter aus der Firma. Verglichen wird die Adresse:
         // Zwei verschiedene Mitarbeiter mit gleichem Namen bleiben unterscheidbar.
         // Das Objekt selbst wird nicht zerstört, es gehört der Firma ja nicht.
-        void removeMitarbeiter(mitarbeiter::AbstractMitarbeiter &mitarbeiter) {
+        auto removeMitarbeiter(mitarbeiter::AbstractMitarbeiter &mitarbeiter) -> void {
             mitarbeiters.erase(
                     std::remove_if(mitarbeiters.begin(), mitarbeiters.end(),
                                    [&mitarbeiter](const auto &eintrag) {
@@ -31,13 +31,13 @@ namespace firma {
                     mitarbeiters.end());   // erase-remove-Idiom
         }
 
-        void ausgabe() const {
+        auto ausgabe() const -> void {
             for (auto &mitarbeiter : mitarbeiters) {
                std::cout << mitarbeiter.get() << std::endl;
             }
         }
 
-        void iterate(mitarbeiter::visitor::MitarbeiterVisitor &visitor) {
+        auto iterate(mitarbeiter::visitor::MitarbeiterVisitor &visitor) -> void {
             visitor.init();
             for (auto &mitarbeiter : mitarbeiters) {
                 //visitor.visit(mitarbeiter.get());

@@ -3,7 +3,7 @@
 
 class Metzger {
 public:
-    void schlachten(Tier *) {
+    auto schlachten(Tier *) -> void {
         std::cout << "Messer wetz" << std::endl;
     }
 };
@@ -11,12 +11,12 @@ public:
 template<class T>
 class Spediteur {
 public:
-    void fahren(T *) {
+    auto fahren(T *) -> void {
         std::cout << "Wir fahren auf der Autobahn" << std::endl;
     }
 };
 
-int main() {
+auto main() -> int {
     Metzger metzger;
     Spediteur<Schwein> spediteur;
     Schwein piggy{"Miss piggy", 10};

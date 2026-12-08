@@ -15,8 +15,8 @@ namespace math {
         // Basisklassen-Zeiger (hier unique_ptr<Calculator>) löscht.
         virtual ~Calculator() = default;
 
-        virtual double add(double a, double b) = 0;
-        virtual double sub(double a, double b) = 0;
+        virtual auto add(double a, double b) -> double = 0;
+        virtual auto sub(double a, double b) -> double = 0;
     };
 
 } // namespace math

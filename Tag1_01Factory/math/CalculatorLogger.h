@@ -21,12 +21,12 @@ namespace math {
         explicit CalculatorLogger(std::unique_ptr<Calculator> calculator)
                 : calculator_(std::move(calculator)) {}
 
-        double add(double a, double b) override {
+        auto add(double a, double b) -> double override {
             std::cout << "[Log] add(" << a << ", " << b << ")\n";   // zusätzliche Aufgabe ...
             return calculator_->add(a, b);                           // ... dann weiterreichen
         }
 
-        double sub(double a, double b) override {
+        auto sub(double a, double b) -> double override {
             std::cout << "[Log] sub(" << a << ", " << b << ")\n";
             return calculator_->sub(a, b);
         }

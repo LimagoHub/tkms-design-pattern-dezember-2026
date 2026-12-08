@@ -13,7 +13,7 @@ public:
     using Pointer = std::shared_ptr<const AttributedCharacter>;
 
 
-    static Pointer getInstance(char c, bool bold) {
+    static auto getInstance(char c, bool bold) -> Pointer {
         std::lock_guard<std::mutex> lock(mutex());   // Pool ist von mehreren Threads nutzbar
         const Key key{c, bold};
         auto it = pool().find(key);
@@ -27,11 +27,11 @@ public:
     }
 
         // Unveränderlich und deshalb gefahrlos teilbar.
-        char getC() const { return c_; }
-        bool isBold() const { return bold_; }
+        auto getC() const -> char { return c_; }
+        auto isBold() const -> bool { return bold_; }
 
         // Anzahl der Objekte im Pool (zur Demonstration).
-        static std::size_t pool_size() {
+        static auto pool_size() -> std::size_t {
             std::lock_guard<std::mutex> lock(mutex());
             return pool().size();
         }
@@ -48,12 +48,12 @@ public:
     // Der Pool hält die Objekte mit shared_ptr: Sie leben so lange wie das
     // Programm, auch wenn kein Text sie mehr benutzt.
     // std::map statt linearer Suche: Zugriff in O(log n) statt O(n).
-    static std::map<Key, Pointer> &pool() {
+    static auto pool() -> std::map<Key, Pointer> & {
             static std::map<Key, Pointer> instance;
             return instance;
         }
 
-    static std::mutex &mutex() {
+    static auto mutex() -> std::mutex & {
             static std::mutex instance;
             return instance;
         }

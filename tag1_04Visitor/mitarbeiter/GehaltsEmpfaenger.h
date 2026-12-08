@@ -12,18 +12,18 @@ namespace mitarbeiter {
         GehaltsEmpfaenger(const std::string &name, double gehalt)
                 : AbstractMitarbeiter(name), gehalt(gehalt) {}
 
-        std::string toString() const override {
+        auto toString() const -> std::string override {
             return AbstractMitarbeiter::toString() + ", Gehalt = " + std::to_string(gehalt);
         }
 
-        double getGehalt() const { return gehalt; }
-        void setGehalt(double newGehalt) { gehalt = newGehalt; }
+        auto getGehalt() const -> double { return gehalt; }
+        auto setGehalt(double newGehalt) -> void { gehalt = newGehalt; }
 
         // Double Dispatch, Schritt 2: Hier ist der Typ von *this bekannt
         // (GehaltsEmpfaenger&). Deshalb wählt der Compiler die passende
         // visit-Überladung. Genau das kann die Firma allein nicht, denn sie
         // kennt ihre Mitarbeiter nur als AbstractMitarbeiter.
-        void accept(visitor::MitarbeiterVisitor &visitor) override {
+        auto accept(visitor::MitarbeiterVisitor &visitor) -> void override {
             visitor.visit(*this);
         }
     private:

@@ -10,10 +10,10 @@ namespace mitarbeiter::visitor {
      */
     class AbstractMitarbeiterVisitor : public MitarbeiterVisitor {
     public:
-        void init() override {}
-        void dispose() override {}
-        void visit(LohnEmpfaenger &) override {/*nop*/}
-        void visit(GehaltsEmpfaenger &) override {/*nop*/}
+        auto init() -> void override {}
+        auto dispose() -> void override {}
+        auto visit(LohnEmpfaenger &) -> void override {/*nop*/}
+        auto visit(GehaltsEmpfaenger &) -> void override {/*nop*/}
     };
 
 } // namespace mitarbeiter::visitor

@@ -9,9 +9,9 @@ public:
     virtual ~State() = default;
 
     // Fachlogik
-    virtual void drucken() = 0;
+    virtual auto drucken() -> void = 0;
 
     // Zustandswechsel
-    virtual void changeToA() = 0;
-    virtual void changeToB() = 0;
+    virtual auto changeToA() -> void = 0;
+    virtual auto changeToB() -> void = 0;
 };

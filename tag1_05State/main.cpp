@@ -9,7 +9,7 @@
 #include <stdexcept>
 #include "Business.h"
 
-int main() {
+auto main() -> int {
     try {
         Business business;
 

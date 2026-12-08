@@ -19,12 +19,12 @@ namespace math {
         explicit CalculatorSecure(std::unique_ptr<Calculator> calculator)
                 : calculator_(std::move(calculator)) {}
 
-        double add(double a, double b) override {
+        auto add(double a, double b) -> double override {
             std::cout << "[Secure] Zugang geprüft\n";
             return calculator_->add(a, b);
         }
 
-        double sub(double a, double b) override {
+        auto sub(double a, double b) -> double override {
             std::cout << "[Secure] Zugang geprüft\n";
             return calculator_->sub(a, b);
         }

@@ -12,11 +12,11 @@ namespace math {
     public:
 
         
-        double add(double a, double b) override {
+        auto add(double a, double b) -> double override {
             return a + b;
         }
 
-        double sub(double a, double b) override {
+        auto sub(double a, double b) -> double override {
             return add(a, -b);
         }
     };

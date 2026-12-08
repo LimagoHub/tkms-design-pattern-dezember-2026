@@ -28,7 +28,7 @@ public:
     using Pointer = std::shared_ptr<const AttributedCharacter>;
 
     // Einziger Weg an ein Objekt: Gibt es die Kombination schon, wird sie wiederverwendet.
-    static Pointer get_instance(char c, bool bold) {
+    static auto get_instance(char c, bool bold) -> Pointer {
         std::lock_guard<std::mutex> lock(mutex());   // Pool ist von mehreren Threads nutzbar
         const Key key{c, bold};
 
@@ -44,7 +44,7 @@ public:
     }
 
     // Anzahl der aktuell lebenden, geteilten Objekte (zur Demonstration).
-    static std::size_t alive_count() {
+    static auto alive_count() -> std::size_t {
         std::lock_guard<std::mutex> lock(mutex());
         std::size_t n = 0;
         for (const auto &entry : pool()) {
@@ -54,12 +54,12 @@ public:
     }
 
     // Unveränderlich und deshalb gefahrlos teilbar.
-    char getC() const { return c_; }
-    bool isBold() const { return bold_; }
+    auto getC() const -> char { return c_; }
+    auto isBold() const -> bool { return bold_; }
 
     // Geteilte Objekte dürfen nicht kopiert oder verschoben werden.
     AttributedCharacter(const AttributedCharacter &) = delete;
-    AttributedCharacter &operator=(const AttributedCharacter &) = delete;
+    auto operator=(const AttributedCharacter &) -> AttributedCharacter & = delete;
 
 private:
     using Key = std::pair<char, bool>;
@@ -69,12 +69,12 @@ private:
     // Der Pool hält absichtlich nur weak_ptr: Wird ein Zeichen nirgends mehr
     // benutzt, wird es freigegeben (kein dauerhaft wachsender Speicher).
     // std::map statt linearer Suche: Zugriff in O(log n) statt O(n).
-    static std::map<Key, std::weak_ptr<const AttributedCharacter>> &pool() {
+    static auto pool() -> std::map<Key, std::weak_ptr<const AttributedCharacter>> & {
         static std::map<Key, std::weak_ptr<const AttributedCharacter>> instance;
         return instance;
     }
 
-    static std::mutex &mutex() {
+    static auto mutex() -> std::mutex & {
         static std::mutex instance;
         return instance;
     }

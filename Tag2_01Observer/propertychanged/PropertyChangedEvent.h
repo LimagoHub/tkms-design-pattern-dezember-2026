@@ -20,12 +20,12 @@ public:
     using Handler = std::function<void(const PropertyChangedEventArgs &)>;
 
     // Beobachter anmelden.
-    void subscribe(Handler handler) {
+    auto subscribe(Handler handler) -> void {
         handlers_.emplace_back(std::move(handler));
     }
 
     // Alle angemeldeten Beobachter benachrichtigen, in der Reihenfolge der Anmeldung.
-    void fire(const PropertyChangedEventArgs &args) {
+    auto fire(const PropertyChangedEventArgs &args) -> void {
         for (auto &handler : handlers_) {
             handler(args);
         }
