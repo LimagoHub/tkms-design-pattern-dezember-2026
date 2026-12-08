@@ -32,6 +32,22 @@ int main() {
     // 3. Lambda auf ein anderes Objekt
     piggy.addPigTooFatListener([&spediteur](Schwein *s) { spediteur.fahren(s); });
 
+
+    // Generisches Ereignis: wird bei jeder Änderung von name/gewicht ausgelöst.
+    // Das Ereignis liefert Sender, Eigenschaftsname sowie alten und neuen Wert.
+    // Sender und Werte stecken in std::any: Der Beobachter muss wissen, welchen
+    // Typ er zurückholt. Für "gewicht" ist das int, für "name" std::string.
+    piggy.propertyChangedEvent.subscribe([](const PropertyChangedEventArgs &e) {
+        const auto *schwein = std::any_cast<Schwein *>(e.sender);
+        std::cout << schwein->get_name() << ": " << e.propertyName << " ";
+        if (e.propertyName == "gewicht") {
+            std::cout << std::any_cast<int>(e.oldValue) << " -> " << std::any_cast<int>(e.newValue);
+        } else if (e.propertyName == "name") {
+            std::cout << std::any_cast<std::string>(e.oldValue) << " -> " << std::any_cast<std::string>(e.newValue);
+        }
+        std::cout << std::endl;
+    });
+
     // Das Schwein wiegt 10, die Grenze liegt bei 20. Beim 11. Füttern (Gewicht 21)
     // werden die drei "zu schwer"-Beobachter benachrichtigt.
     for (int i = 0; i < 11; ++i) {

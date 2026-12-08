@@ -14,7 +14,7 @@ struct PropertyChangedEventArgs {
     const std::any newValue;
 };
 
-class PropertyChangeEvent {
+class PropertyChangedEvent {
 
 public:
     using Handler = std::function<void(const PropertyChangedEventArgs &)>;

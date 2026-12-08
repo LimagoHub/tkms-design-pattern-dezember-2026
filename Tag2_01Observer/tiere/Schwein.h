@@ -8,6 +8,7 @@
 #include <functional>
 #include <vector>
 #include "Tier.h"
+#include "../propertychanged/PropertyChangedEvent.h"
 
 class Schwein :public Tier{
 public:
@@ -26,7 +27,10 @@ public:
     }
 
     void set_name(const std::string &name) {
+        if (name == this->name) return ;
+        const std::string oldName = this->name;
         this->name = name;
+        propertyChangedEvent.fire({this, "name", oldName, name});
     }
 
     [[nodiscard]] int get_gewicht() const {
@@ -43,6 +47,9 @@ public:
                << " gewicht: " << obj.gewicht;
     }
 
+    // Öffentlich, damit sich beliebige Beobachter anmelden können: schwein.propertyChangedEvent.subscribe(...)
+    PropertyChangedEvent propertyChangedEvent;
+
 private:
     static constexpr int MAX_WEIGHT = 20;
 
@@ -55,10 +62,14 @@ private:
 
     void set_gewicht(int gewicht) {
         if (gewicht == this->gewicht) return;
+        int altesGewicht = this->gewicht;
         this->gewicht = gewicht;
         // Erst den Zustand ändern, dann benachrichtigen: Beobachter sehen
         // dadurch schon den neuen Wert.
         if (gewicht > MAX_WEIGHT) firePigTooFatEvent();
+        // "this" ist hier ein Schwein*, so holt der Beobachter es mit any_cast<Schwein *> zurück.
+        propertyChangedEvent.fire({this, "gewicht", altesGewicht, gewicht});
+
     }
 
     std::string name;
