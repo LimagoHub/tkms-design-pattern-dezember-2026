@@ -5,6 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 
 add_executable(Tag2_02Command main.cpp
         math/Calculator.h
+        math/CalculatorMemento.h
         command/Command.h
         command/AbstractQuery.h
         command/AddCommand.h

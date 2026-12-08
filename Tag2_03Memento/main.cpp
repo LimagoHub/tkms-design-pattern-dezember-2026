@@ -17,7 +17,7 @@ int main() {
     // Zustand wieder herstellen
 
     s.setMemento(memento);
-    
+
     std::cout << s << std::endl;
     return 0;
 }

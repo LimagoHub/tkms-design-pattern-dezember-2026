@@ -5,10 +5,12 @@
 #pragma once
 #include <memory>
 #include "../math/Calculator.h"
+#include "../math/CalculatorMemento.h"
 #include "Command.h"
 namespace command {
 
     using Calc = math::Calculator;
+    using CalcMementoPointer = std::shared_ptr<math::CalculatorMemento>;
 
 
     class AbstractCommand:public Command {
@@ -20,12 +22,12 @@ namespace command {
         }
 
         auto execute() -> void final {
-            oldValue = Calc::getInstance()->getMemory();   // Zustand VOR der Änderung sichern
+            memento = Calc::getInstance()->getMemento();   // Zustand VOR der Änderung sichern
             doAction();
         }
 
         auto undo() -> void final {
-            math::Calculator::getInstance()->setMemory(oldValue);
+            Calc::getInstance()->setMemento(memento);
         }
 
         auto isQuery() -> bool final {
@@ -35,6 +37,6 @@ namespace command {
         virtual void doAction() = 0;
 
     private:
-        double oldValue{0.0};
+        CalcMementoPointer memento;
     };
 } // command

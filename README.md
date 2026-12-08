@@ -130,9 +130,9 @@ Damit ist die Übung vollständig: vier Zustandsklassen, zwei Basisklassen und e
 7. **Einbau ins Schwein** (Commit `b4ff14e`): `set_name()` und `set_gewicht()` merken sich den alten Wert, ändern das Feld und lösen dann `propertyChangedEvent.fire(...)` aus. Ist der neue Wert gleich dem alten, passiert nichts. Das Ereignis ist ein öffentliches Attribut, damit sich beliebige Beobachter mit `schwein.propertyChangedEvent.subscribe(...)` anmelden können.
 8. **`main`:** Das Schwein startet bei 10, elfmal füttern. Jeder Schritt gibt „Miss piggy: gewicht 10 -> 11“ usw. aus. Beim Gewicht 21 kommen zusätzlich die drei „zu schwer“-Beobachter. Am Ende benennt `set_name("Babe")` das Schwein um und das Ereignis meldet „Babe: name Miss piggy -> Babe“.
 
-### Command (`Tag2_02Command`, erste Version, Commit `5d17669`)
+### Command (`Tag2_02Command`, Commits `5d17669`, `aed59e8`, `618582d`)
 
-Ein kleiner Rechner, der Befehle von der Konsole liest. Die erste Version kann `Add <zahl>` und `Print`. Undo/Redo kommt in einem späteren Schritt, die Schnittstelle ist aber schon dafür vorbereitet.
+Ein kleiner Rechner, der Befehle von der Konsole liest. Die erste Version (Commit `5d17669`) kann `Add <zahl>` und `Print`. Danach kamen Undo/Redo und die weiteren Rechenbefehle dazu (Schritte 9 bis 14). Die Schnittstelle war von Anfang an dafür vorbereitet.
 
 1. **Das Problem:** Eingabezeile, Rechner und Aktion sollen getrennt sein. `main` soll nicht für jeden Befehl ein `if` über den Text enthalten und den Rechner nicht kennen.
 2. **Empfänger:** `math::Calculator` ist der Rechner mit `add`, `sub`, `mult`, `div`, `print` und `clear`. Er ist ein Meyers-Singleton, hier als `shared_ptr` mit `getInstance()`. Der Konstruktor ist privat, deshalb `new` statt `make_shared`.
@@ -142,3 +142,24 @@ Ein kleiner Rechner, der Befehle von der Konsole liest. Die erste Version kann `
 6. **Vorwärtsdeklaration:** `AbstractQuery` deklariert `math::Calculator` nur und führt den Alias `Calc` ein. Vollständig bekannt muss der Rechner erst in `PrintCommand` sein.
 7. **`CommandFactory`:** `create(line)` zerlegt die Zeile mit `std::regex` an Leerzeichen in Wörter, wählt anhand des ersten Wortes die Befehlsklasse, ruft `parse()` und gibt den Befehl als `shared_ptr<Command>` zurück. Ein unbekanntes Wort ergibt `nullptr`. So kennt `main` keine konkrete Befehlsklasse.
 8. **`main`:** Eine Schleife liest Zeilen mit `std::getline` (Prompt `#>`), endet bei „ende“ oder Ende der Eingabe, lässt die Factory den Befehl bauen und ruft `execute()`. „Unbekannter Befehl“ wird gemeldet, Ausnahmen werden abgefangen und als „Fehler: …“ ausgegeben, die Schleife läuft weiter.
+
+**Erweiterung: Undo/Redo, weitere Befehle, Memento** (Commits `aed59e8` und `618582d`)
+
+9. **`AbstractCommand`** (Commit `aed59e8`): Alle Befehle, die den Rechner ändern, erben von dieser Basisklasse. `execute()` ist `final` und legt den Ablauf fest: erst den Zustand sichern, dann `doAction()` aufrufen. Das ist ein Template Method. `undo()` stellt den gesicherten Zustand wieder her, `isQuery()` ist `false`, `parse()` tut standardmäßig nichts. Die Unterklassen liefern nur `doAction()` und bei Bedarf `parse()`. Wie man ihre Wirkung umkehrt, müssen sie nicht wissen. Bei `Add` war das zuvor `sub`, das klappt aber nur, wenn sich die Wirkung exakt umkehren lässt. Für `Clear` ginge es nicht, der alte Wert wäre weg.
+10. **Erste Fassung der Sicherung:** `execute()` merkt sich `oldValue`, den Speicherwert des Rechners vor der Änderung, und `undo()` schreibt ihn mit `setMemory()` zurück. Das funktioniert, aber der Rechner braucht dafür einen öffentlichen Setter für seinen Speicher. Das bricht die Kapselung: Jeder könnte den Wert von außen überschreiben.
+11. **Die Historie `CommandHistory`** (Übung, Commits `aed59e8` und `618582d`): zwei Stapel. `add()` legt einen Befehl auf den `undoStack` und leert den `redoStack`, denn nach einer neuen Aktion ist Redo hinfällig. Abfragen (`isQuery()`) kommen nicht hinein. `undo()` nimmt den obersten Befehl, ruft dessen `undo()` und legt ihn auf den `redoStack`. `redo()` macht es umgekehrt und führt den Befehl dabei erneut aus. Ist der Stapel leer, kommt „Can't undo“ bzw. „Can't redo“. `main` erkennt die Eingaben `undo` und `redo` selbst und legt jeden ausgeführten Befehl in die Historie.
+12. **Weitere Befehle:** `SubCommand`, `MultCommand` und `DivCommand` (Commit `618582d`) erben alle von `AbstractCommand`. Jeder hat nur `parse()` (eine Zahl lesen) und `doAction()`. Die Factory kennt `Sub`, `Mult` und `Div`. `Div 0` wirft im Rechner eine Ausnahme. Weil `execute()` dann nicht normal zurückkehrt, kommt der Befehl nicht in die Historie und der Rechner behält seinen Wert.
+13. **Memento im Rechner:** Statt der öffentlichen `setMemory()` gibt der Rechner jetzt sein Memento heraus. `CalculatorMemento` ist ein Interface ohne Methoden: Wer es besitzt, kann es nur aufbewahren und zurückgeben. Das echte Memento `MyCalculatorMemento` ist eine private, im `Calculator` verschachtelte Klasse mit einem `const`-Feld für den Speicherwert. `getMemento()` erzeugt es, `setMemento()` holt es mit `dynamic_pointer_cast` zurück und stellt den Wert wieder her. Ein fremdes Memento ergibt `nullptr` und damit `std::invalid_argument`. `setMemory()` ist jetzt privat, `getMemory()` bleibt für Lesezugriffe.
+14. **`AbstractCommand` angepasst:** Statt `oldValue` hält die Basisklasse ein `std::shared_ptr<CalculatorMemento>`. `execute()` ruft `getMemento()`, `undo()` ruft `setMemento()`. Die Befehle und die Historie sind davon nicht betroffen. Die Befehle (der „Caretaker“) halten das Memento, ohne hineinsehen zu können.
+
+### Memento (`Tag2_03Memento`, Commit `618582d`)
+
+Zustand eines Objekts sichern und später wiederherstellen, ohne seine Kapselung zu verletzen. Beispiel ist wieder das `Schwein`, diesmal ohne Beobachter.
+
+1. **Das Problem:** Das Schwein hat private Felder `name` und `gewicht`. Soll man seinen Zustand speichern und zurückholen können, ohne dass dafür Getter und Setter für alles nötig sind oder fremder Code den Zustand lesen oder verfälschen kann?
+2. **Drei Rollen:** Das `Schwein` ist der Originator, es erzeugt und liest Mementos. Das Memento ist der Schnappschuss. `main` ist der Caretaker, es bewahrt das Memento nur auf.
+3. **Das Interface `SchweineMemento`:** Absichtlich ohne Methoden, mit virtuellem Destruktor. Der Caretaker sieht nur diesen Typ und kann nichts auslesen.
+4. **Das echte Memento `MySchweineMemento`:** Eine private, im `Schwein` verschachtelte Klasse. Sie speichert Name und Gewicht in `const`-Feldern, ein Memento ist ein unveränderlicher Schnappschuss. Nur das Schwein kennt den Typ.
+5. **Sichern und Wiederherstellen:** `getMemento()` gibt ein `std::shared_ptr<SchweineMemento>` mit dem aktuellen Zustand zurück. `setMemento()` wandelt es mit `std::dynamic_pointer_cast` in den echten Typ um. Ist das nicht möglich, weil das Memento nicht von einem Schwein stammt, wirft es `std::invalid_argument`. Sonst werden Name und Gewicht zurückgesetzt.
+6. **`main`:** Das Schwein wird ausgegeben, `getMemento()` merkt den Zustand, `fuettern()` ändert das Gewicht, `setMemento()` stellt den alten Zustand wieder her.
+7. **Verbindung zum Command:** Dasselbe Prinzip steckt jetzt im Rechner von `Tag2_02Command`. Dort sichert `AbstractCommand` vor jeder Änderung ein Memento und macht damit Undo möglich.
