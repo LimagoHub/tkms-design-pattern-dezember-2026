@@ -115,3 +115,17 @@ Was der Visitor kostet: Kommt ein neuer Mitarbeitertyp hinzu, muss das Interface
 6. **`main`:** Im ausgeschalteten Zustand wirft `nextColor()` (wird abgefangen und ausgegeben), dann `switchOn()`, fünfmal Farbe ausgeben und weiterschalten, am Ende `switchOff()`.
 
 Damit ist die Übung vollständig: vier Zustandsklassen, zwei Basisklassen und ein Kontext.
+
+### Observer (`Tag2_01Observer`, Commits `e86a708` und `b4ff14e`)
+
+1. **Das Problem:** Ein `Schwein` soll andere Objekte benachrichtigen, wenn es zu schwer wird. Es soll dabei nicht wissen, wer zuhört (`Metzger`, `Spediteur`).
+2. **Subjekt:** `Schwein` führt eine Liste von Beobachtern: `std::vector<std::function<void(Schwein *)>>`. `addPigTooFatListener()` meldet einen an, `firePigTooFatEvent()` ruft alle der Reihe nach auf. Ein eigenes Observer-Interface ist nicht nötig, `std::function` nimmt alles auf, was sich mit `Schwein *` aufrufen lässt.
+3. **Auslöser:** `fuettern()` erhöht das Gewicht über `set_gewicht()`. Überschreitet es `MAX_WEIGHT` (20), wird zuerst der Zustand geändert und dann benachrichtigt. Die Beobachter sehen dadurch schon den neuen Wert.
+4. **Drei Arten, einen Beobachter anzumelden** (Commit `e86a708`):
+   - Lambda, das eine Elementfunktion des `Metzger` aufruft,
+   - `std::bind(&Metzger::schlachten, &metzger, std::placeholders::_1)`, die ältere Schreibweise mit gleicher Wirkung. `_1` steht für das `Schwein *`, das der Aufrufer später übergibt,
+   - Lambda auf ein anderes Objekt: ein Klassen-Template `Spediteur<Schwein>`.
+5. **Generisches Ereignis** (Commit `e86a708`, Umbenennung in `b4ff14e`): `PropertyChangedEvent` meldet jede Änderung einer Eigenschaft, nicht nur „zu schwer“. Beobachter melden sich mit `subscribe()` an, `fire()` benachrichtigt sie.
+6. **Ereignisdaten:** `PropertyChangedEventArgs` ist ein Aggregat mit `sender`, `propertyName`, `oldValue` und `newValue`. Alle Felder sind `const`, denn ein Ereignis ist unveränderlich: Es wird einmal mit Klammern `{this, "gewicht", alt, neu}` erzeugt und danach nur gelesen. Sender und Werte stecken in `std::any`, weil das Ereignis für jede Eigenschaft gelten soll. Der Beobachter muss wissen, welchen Typ er mit `std::any_cast` zurückholt (`int` für „gewicht“, `std::string` für „name“, `Schwein *` für den Sender). Ein falscher Typ wirft `std::bad_any_cast`.
+7. **Einbau ins Schwein** (Commit `b4ff14e`): `set_name()` und `set_gewicht()` merken sich den alten Wert, ändern das Feld und lösen dann `propertyChangedEvent.fire(...)` aus. Ist der neue Wert gleich dem alten, passiert nichts. Das Ereignis ist ein öffentliches Attribut, damit sich beliebige Beobachter mit `schwein.propertyChangedEvent.subscribe(...)` anmelden können.
+8. **`main`:** Das Schwein startet bei 10, elfmal füttern. Jeder Schritt gibt „Miss piggy: gewicht 10 -> 11“ usw. aus. Beim Gewicht 21 kommen zusätzlich die drei „zu schwer“-Beobachter. Am Ende benennt `set_name("Babe")` das Schwein um und das Ereignis meldet „Babe: name Miss piggy -> Babe“.
