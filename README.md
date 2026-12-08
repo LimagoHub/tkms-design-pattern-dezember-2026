@@ -15,7 +15,7 @@
 | 2 | `Tag2_01Observer` | Observer | Verhaltensmuster | Schwein, das zu fett wird |
 | 2 | `Tag2_02Command` | Command (+ Memento, Singleton, Factory) | Verhaltensmuster | Rechner mit Undo/Redo |
 | 2 | `Tag2_03Memento` | Memento | Verhaltensmuster | Schwein speichern und wiederherstellen |
-| 2 | `Tag2_04Iterator` | Iterator | Verhaltensmuster | Eigener Container mit STL-Iterator |
+| 2 | `Tag2_03Iterator` | Iterator | Verhaltensmuster | Eigener Container mit STL-Iterator |
 | 2 | `Tag2_05Builder` | Builder | Erzeugungsmuster | `Person` mit Fluent-API |
 | 2 | `Tag2_05BuilderCalculator` | Builder (Alternative zur Factory) | Erzeugungsmuster | Rechner mit `withLogging()` und `withSecure()` |
 | 3 | `Tag3_01Template` | Template Method | Verhaltensmuster | Zeichen und Zeilen in einer Datei zählen |
@@ -163,3 +163,17 @@ Zustand eines Objekts sichern und später wiederherstellen, ohne seine Kapselung
 5. **Sichern und Wiederherstellen:** `getMemento()` gibt ein `std::shared_ptr<SchweineMemento>` mit dem aktuellen Zustand zurück. `setMemento()` wandelt es mit `std::dynamic_pointer_cast` in den echten Typ um. Ist das nicht möglich, weil das Memento nicht von einem Schwein stammt, wirft es `std::invalid_argument`. Sonst werden Name und Gewicht zurückgesetzt.
 6. **`main`:** Das Schwein wird ausgegeben, `getMemento()` merkt den Zustand, `fuettern()` ändert das Gewicht, `setMemento()` stellt den alten Zustand wieder her.
 7. **Verbindung zum Command:** Dasselbe Prinzip steckt jetzt im Rechner von `Tag2_02Command`. Dort sichert `AbstractCommand` vor jeder Änderung ein Memento und macht damit Undo möglich.
+
+### Iterator (`Tag2_03Iterator`, Commit `d971133`)
+
+Ein eigener Container, den man durchlaufen kann, ohne zu wissen, wie er die Elemente speichert.
+
+1. **Das Problem:** Der Aufrufer soll die Elemente eines Containers der Reihe nach besuchen, ohne dessen Aufbau zu kennen. Heute ist es ein Array, morgen vielleicht eine Liste.
+2. **Das Pattern steckt in der Sprache:** In C++ ist der Iterator fest eingebaut. Wer `begin()` und `end()` mit passenden Iteratoren anbietet, kann den Container mit Range-for, mit klassischen Schleifen und mit allen STL-Algorithmen benutzen (`std::for_each`, `std::accumulate` und andere). Ein eigenes Iterator-Interface wie in anderen Sprachen ist nicht nötig.
+3. **Der Container `Integers`:** Er hält ein festes Array mit zehn `int`. Das Array ist `private`, von außen kommt man nur über die Iteratoren heran.
+4. **Der Iterator als Vorlage:** `Iterator<T>` ist ein verschachteltes Klassen-Template, damit ein Code für zwei Fälle reicht: `Iterator<int>` liest und ändert Elemente, `Iterator<const int>` liest nur. Öffentlich sind nur die Aliase `iterator` und `const_iterator`.
+5. **Operationen:** `operator*` liefert das Element, `operator->` den Zeiger darauf. `operator++` gibt es als Prefix und als Postfix (das `int` im Parameter ist nur ein Kennzeichen). `==` und `!=` sind als `friend` im Iterator definiert und vergleichen die Zeiger.
+6. **Die fünf Aliase:** `iterator_category`, `difference_type`, `value_type`, `pointer` und `reference`. Die STL-Algorithmen lesen daran ab, was der Iterator kann. Die Basisklasse `std::iterator` ist seit C++17 veraltet, deshalb stehen sie im Iterator selbst.
+7. **Kategorie:** Der Iterator ist ein Forward-Iterator, er läuft nur vorwärts und lässt sich mehrfach durchlaufen. Die Kommentare im Code ordnen ihn ein: Input, Output, Forward, Bidirectional, Random Access.
+8. **`begin()` und `end()`:** Je einmal für den veränderbaren und einmal für den `const`-Container. `end()` zeigt hinter das letzte Element, das ist die Konvention der STL. So braucht es kein `const_cast`.
+9. **`main`:** Vier Wege über denselben Container: Range-for schreibend (`auto &`), Range-for lesend (`auto const &`), klassische Schleife mit `++iter` (so übersetzt der Compiler Range-for) und `std::for_each` mit einem Lambda. Am Ende summiert `std::accumulate` über einen `const Integers &`: 10 mal 101 ergibt 1010.
