@@ -16,9 +16,9 @@
 | 2 | `Tag2_02Command` | Command (+ Memento, Singleton, Factory) | Verhaltensmuster | Rechner mit Undo/Redo |
 | 2 | `Tag2_03Memento` | Memento | Verhaltensmuster | Schwein speichern und wiederherstellen |
 | 2 | `Tag2_03Iterator` | Iterator | Verhaltensmuster | Eigener Container mit STL-Iterator |
+| 2 | `Tag2_04Template` | Template Method | Verhaltensmuster | Zeichen und Zeilen in einer Datei zählen |
 | 2 | `Tag2_05Builder` | Builder | Erzeugungsmuster | `Person` mit Fluent-API |
 | 2 | `Tag2_05BuilderCalculator` | Builder (Alternative zur Factory) | Erzeugungsmuster | Rechner mit `withLogging()` und `withSecure()` |
-| 3 | `Tag3_01Template` | Template Method | Verhaltensmuster | Zeichen und Zeilen in einer Datei zählen |
 | 3 | `Tag3_02Composite` | Composite | Strukturmuster | Baum aus Knoten und Blättern |
 | 3 | `Tag3_03Bank` | Composite + Iterator + Visitor | Struktur-/Verhaltensmuster | Konten und Kontogruppen |
 | – | `ObserverMitAny` | Observer (Variante) | Verhaltensmuster | Event mit `std::function` und `std::any` |
@@ -178,7 +178,21 @@ Ein eigener Container, den man durchlaufen kann, ohne zu wissen, wie er die Elem
 8. **`begin()` und `end()`:** Je einmal für den veränderbaren und einmal für den `const`-Container. `end()` zeigt hinter das letzte Element, das ist die Konvention der STL. So braucht es kein `const_cast`.
 9. **`main`:** Vier Wege über denselben Container: Range-for schreibend (`auto &`), Range-for lesend (`auto const &`), klassische Schleife mit `++iter` (so übersetzt der Compiler Range-for) und `std::for_each` mit einem Lambda. Am Ende summiert `std::accumulate` über einen `const Integers &`: 10 mal 101 ergibt 1010.
 
-### Builder (`Tag2_05Builder`)
+### Template Method (`Tag2_04Template`, Commit `52fe180`)
+
+Ein Datei-Prozessor liest eine Textdatei Zeichen für Zeichen und reicht jedes Zeichen an beliebige Zähler weiter. Die Zähler legen den Ablauf gemeinsam fest, nur das Zählen selbst unterscheidet sie.
+
+1. **Das Problem:** Zeichen zählen und Zeilen zählen laufen fast gleich ab: auf null setzen, jedes Zeichen prüfen, am Ende das Ergebnis ausgeben. Nur die Prüfung ist verschieden. Dieser gemeinsame Rahmen soll nur einmal geschrieben stehen.
+2. **Das Interface `CharacterHandler`:** Es hat drei Operationen: `init()`, `process(char)` und `dispose()`. Der Ablauf ist: einmal `init()`, dann `process()` für jedes Zeichen, am Ende `dispose()`.
+3. **Der Aufrufer `FileProcessor`:** `addHandler()` nimmt beliebig viele `CharacterHandler` entgegen, als `std::reference_wrapper` im Vektor, ohne Besitz. `run()` öffnet die Datei, ruft bei allen `init()`, gibt jedes gelesene Zeichen an alle weiter und ruft am Ende `dispose()`. Lässt sich die Datei nicht öffnen, gibt er eine Fehlermeldung aus. Der Prozessor kennt keinen konkreten Zähler.
+4. **Die Template Method `AbstractCounter`:** `init()` und `dispose()` sind `final`. `init()` setzt den Zähler auf null. `dispose()` gibt den Namen des Zählers und seinen Stand aus. Bei jedem Zähler laufen sie gleich ab und lassen sich nicht überschreiben. `process()` bleibt für die Unterklassen offen. Die geschützte Methode `incrementCounter()` zählt eins hoch.
+5. **Der Name des Zählers:** `typeid(*this)` liefert den Typ des tatsächlichen Objekts, nicht den der Basisklasse. Wie `type_info::name()` aussieht, hängt vom Compiler ab. MSVC liefert lesbaren Text, GCC und Clang liefern einen verschlüsselten Namen wie `N9processor11LineCounterE`. Deshalb entscheidet der Präprozessor mit `#if defined(__GNUC__)`: Dort macht `abi::__cxa_demangle` wieder Text daraus, sonst wird der Name unverändert benutzt.
+6. **Die konkreten Zähler:** `CharacterCounter` ruft bei jedem Zeichen `incrementCounter()` auf. `LineCounter` ruft es nur bei einem `
+` auf. Mehr steht in diesen Klassen nicht: `process()` ist der variable Teil.
+7. **`main`:** Legt beide Zähler an, übergibt sie dem `FileProcessor` und lässt ihn `../data/blind.txt` lesen. Nach dem Lauf gibt jeder Zähler seinen Stand aus. Mit einer Datei werden also zwei Auswertungen in einem Durchgang gemacht.
+8. **Abgrenzung:** Die Template Method steckt in `AbstractCounter` (feste Schritte, variabler Teil in den Unterklassen). Der `FileProcessor` ruft die `CharacterHandler` über das Interface auf, wie ein Beobachter. Beide Ideen zusammen machen den Prozessor erweiterbar, ohne ihn zu ändern: Ein neuer Zähler braucht nur eine neue Unterklasse.
+
+### Builder (`Tag2_05Builder`, Commit `4bc310c`)
 
 Ein Objekt Schritt für Schritt zusammensetzen, statt es mit einem langen Konstruktor zu erzeugen.
 
@@ -189,7 +203,7 @@ Ein Objekt Schritt für Schritt zusammensetzen, statt es mit einem langen Konstr
 5. **`build()` liefert eine Kopie:** Der Builder hält seine Person als `shared_ptr` und gibt mit `std::make_shared<Person>(*person)` ein neues Objekt heraus, keinen Zeiger auf sein eigenes. Würde er sein Objekt zurückgeben, veränderte jedes weitere `with...()` auch die schon gebaute Person. In `build()` ist außerdem der Platz für Prüfungen („Nachname ist Pflicht“).
 6. **`main`:** Baut eine Person ohne Vornamen und gibt sie aus.
 
-### Builder als Alternative zur Factory (`Tag2_05BuilderCalculator`)
+### Builder als Alternative zur Factory (`Tag2_05BuilderCalculator`, Commit `4bc310c`)
 
 Dieselbe Aufgabe wie bei der Factory (`Tag1_01Factory`): Der Rechner soll wahlweise mit Logging und Zugriffsschutz ausgestattet werden. Diesmal mit einem Builder statt mit einem Options-Objekt.
 
