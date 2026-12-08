@@ -11,15 +11,16 @@
 | 1 | `Tag1_03FlyweightWeakPtr` | Flyweight (Erweiterung) | Strukturmuster | Pool mit `weak_ptr`, räumt sich selbst auf |
 | 1 | `tag1_04Visitor` | Visitor | Verhaltensmuster | Mitarbeiter einer Firma |
 | 1 | `tag1_05State` | State | Verhaltensmuster | Business mit Zustand A/B |
-| 1 | `tag1_06TrafficLight` | State (Übung) | Verhaltensmuster | Ampel, Stufe 1: Rot und Grün |
+| 1 | `tag1_06TrafficLight` | State (Übung) | Verhaltensmuster | Ampel mit Aus/Rot/Grün |
 | 2 | `Tag2_01Observer` | Observer | Verhaltensmuster | Schwein, das zu fett wird |
 | 2 | `Tag2_02Command` | Command (+ Memento, Singleton, Factory) | Verhaltensmuster | Rechner mit Undo/Redo |
-| 2 | `Tag2_03Bank` | Composite + Iterator + Visitor | Struktur-/Verhaltensmuster | Konten und Kontogruppen |
 | 2 | `Tag2_03Memento` | Memento | Verhaltensmuster | Schwein speichern und wiederherstellen |
 | 2 | `Tag2_04Iterator` | Iterator | Verhaltensmuster | Eigener Container mit STL-Iterator |
 | 2 | `Tag2_05Builder` | Builder | Erzeugungsmuster | `Person` mit Fluent-API |
+| 2 | `Tag2_05BuilderCalculator` | Builder (Alternative zur Factory) | Erzeugungsmuster | Rechner mit `withLogging()` und `withSecure()` |
 | 3 | `Tag3_01Template` | Template Method | Verhaltensmuster | Zeichen und Zeilen in einer Datei zählen |
 | 3 | `Tag3_02Composite` | Composite | Strukturmuster | Baum aus Knoten und Blättern |
+| 3 | `Tag3_03Bank` | Composite + Iterator + Visitor | Struktur-/Verhaltensmuster | Konten und Kontogruppen |
 | – | `ObserverMitAny` | Observer (Variante) | Verhaltensmuster | Event mit `std::function` und `std::any` |
 | – | `LoggerProjekt` | Dependency Injection / Strategy | – | Logger mit austauschbarem `Writer` (nur Gerüst) |
 
@@ -92,9 +93,9 @@ Was der Visitor kostet: Kommt ein neuer Mitarbeitertyp hinzu, muss das Interface
 6. **Zirkuläre Abhängigkeit:** Die Zustände kennen `Business`, `Business` kennt sie nur dem Namen nach (Vorwärtsdeklaration). Deshalb steht der Konstruktor von `Business` in `Business.cpp`, dort sind die Zustände vollständig bekannt.
 7. **`main`:** Zuerst druckt A, nach `changeToB()` druckt B. Ein zweites `changeToB()` ist in B nicht erlaubt und wirft. Der Fehler wird mit `try`/`catch` abgefangen und ausgegeben.
 
-### Ampel (`tag1_06TrafficLight`, Commits `2e2b084` und `e91d322`)
+### Ampel (`tag1_06TrafficLight`, Commits `2e2b084`, `e91d322` und `0b9a941`)
 
-Übung zum State-Pattern. Die Ampel wächst in Stufen. Bisher ist Stufe 1 fertig.
+Übung zum State-Pattern. Die Ampel wächst in zwei Stufen.
 
 **Stufe 1: Rot und Grün** (Musterlösung, Commit `e91d322`)
 
@@ -104,4 +105,13 @@ Was der Visitor kostet: Kommt ein neuer Mitarbeitertyp hinzu, muss das Interface
 4. **Kontext:** `TrafficLight` hält beide Zustände als `const std::shared_ptr` und den aktuellen als `current`, startet bei Rot und delegiert nur. Die Zustände sind `friend`, damit sie `current` setzen können. Wie schon bei `Business` steht der Konstruktor in der `.cpp`, weil die Zustände dort vollständig bekannt sind.
 5. **`main`:** Fünfmal weiterschalten und die Farbe ausgeben: RED, GREEN, RED, GREEN, RED.
 
-Noch nicht enthalten: ein Zustand „Aus“ (mit `switchOn()` und `switchOff()`) und eine gemeinsame Basisklasse für Rot und Grün, die das Ausschalten einmal enthält. Sie folgen in den nächsten Stufen.
+**Stufe 2: Aus-Zustand und gemeinsame Basis** (Musterlösung, Commit `0b9a941`)
+
+1. **Interface erweitert:** `TrafficLightState` bekommt `switchOn()` und `switchOff()`. Die Basisklasse `AbstractTrafficLightState` wirft dafür ebenfalls „nicht erlaubt“.
+2. **Neuer Zustand `OffState`:** Erlaubt ist nur `switchOn()`, es wechselt nach Rot. Alles andere wirft. Hier zahlt sich die Basisklasse aus: `OffState` überschreibt eine einzige Methode, `getColor()` und `nextColor()` sind automatisch gesperrt.
+3. **Gemeinsame Basis `AbstractTrafficLightColorState`:** Rot und Grün können beide ausgeschaltet werden. `switchOff()` (Wechsel nach Aus) steht deshalb einmal in dieser Zwischenklasse statt doppelt in `RedState` und `GreenState`. Beide erben jetzt von ihr.
+4. **Kontext:** `TrafficLight` bekommt den Zustand `off`, der jetzt der Startzustand ist, sowie die Methoden `switchOn()` und `switchOff()`. Im Kommentar steht das Zustandsdiagramm: Aus → Rot ↔ Grün → Aus.
+5. **`friend` wird nicht vererbt:** Auch `OffState` und `AbstractTrafficLightColorState` müssen im Kontext einzeln als `friend` genannt werden. Für die Zwischenklasse ist das nötig, weil dort `switchOff()` den Zustand wechselt. `RedState` und `GreenState` benötigen ihre Einträge für `nextColor()`.
+6. **`main`:** Im ausgeschalteten Zustand wirft `nextColor()` (wird abgefangen und ausgegeben), dann `switchOn()`, fünfmal Farbe ausgeben und weiterschalten, am Ende `switchOff()`.
+
+Damit ist die Übung vollständig: vier Zustandsklassen, zwei Basisklassen und ein Kontext.
