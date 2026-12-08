@@ -8,16 +8,17 @@
 #include <string>
 #include <vector>
 
+#include "Command.h"
 #include "AddCommand.h"
 #include "PrintCommand.h"
 
 namespace command {
-    class Command;
 
     class CommandFactory {
     public:
         using CommandPointer = std::shared_ptr<Command>;
         using StringVector = std::vector<std::string>;
+
         static CommandPointer create(const std::string &line) {
             const StringVector tokens = tokenizeLine(line);
             if (tokens.empty()) return nullptr;

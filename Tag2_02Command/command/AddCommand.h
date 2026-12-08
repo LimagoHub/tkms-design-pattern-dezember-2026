@@ -5,11 +5,11 @@
 #pragma once
 #include <stdexcept>
 
-#include "Command.h"
+#include "AbstractCommand.h"
 #include "../math/Calculator.h"
 
 namespace command {
-    class AddCommand : public Command{
+    class AddCommand : public AbstractCommand{
         public:
         auto parse(const StringVector &tokens) -> void override {
             if (tokens.size() < 2) {
@@ -22,19 +22,12 @@ namespace command {
             }
         }
 
-        auto execute() -> void override {
-            math::Calculator::getInstance()->add(value);
-        }
 
-        auto undo() -> void override {
-            math::Calculator::getInstance()->sub(value);
-        }
-
-        auto isQuery() -> bool override {
-            return false;
+        void doAction() override {
+            Calc::getInstance()->add(value);
         }
 
         private:
-            double value;
+            double value{0};
     };
 } // command
