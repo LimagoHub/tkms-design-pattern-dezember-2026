@@ -15,7 +15,7 @@ namespace command {
     public:
         auto add(const CommandPointer &c) -> void {
             if (c->isQuery()) return;                       // Abfragen gehören nicht in die Historie
-            // Hier könnte man die Kommandos speichern, falls man sie später wiederherstellen will
+            std::stack<CommandPointer>().swap(redoStack);   // Nach einer neuen Aktion ist Redo hinfällig
         }
 
         auto undo() -> void {
@@ -25,6 +25,10 @@ namespace command {
         auto redo() -> void {
             std::cout << "Can't redo" << std::endl;
         }
+
+    private:
+        std::stack<CommandPointer> undoStack;
+        std::stack<CommandPointer> redoStack;
 
     };
 } // command
