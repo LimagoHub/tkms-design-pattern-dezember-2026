@@ -8,6 +8,9 @@ add_executable(Tag2_02Command main.cpp
         command/Command.h
         command/AbstractQuery.h
         command/AddCommand.h
+        command/SubCommand.h
+        command/MultCommand.h
+        command/DivCommand.h
         command/PrintCommand.h
         command/CommandFactory.h
         command/ClearCommand.h

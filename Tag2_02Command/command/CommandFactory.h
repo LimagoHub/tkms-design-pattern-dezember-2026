@@ -10,6 +10,9 @@
 
 #include "Command.h"
 #include "AddCommand.h"
+#include "SubCommand.h"
+#include "MultCommand.h"
+#include "DivCommand.h"
 #include "PrintCommand.h"
 
 namespace command {
@@ -25,6 +28,12 @@ namespace command {
             CommandPointer result = nullptr;
             if (tokens[0] == "Add") {
                 result = std::make_shared<AddCommand>();
+            } else if (tokens[0] == "Sub") {
+                result = std::make_shared<SubCommand>();
+            } else if (tokens[0] == "Mult") {
+                result = std::make_shared<MultCommand>();
+            } else if (tokens[0] == "Div") {
+                result = std::make_shared<DivCommand>();
             } else if (tokens[0] == "Print") {
                 result = std::make_shared<PrintCommand>();
             }

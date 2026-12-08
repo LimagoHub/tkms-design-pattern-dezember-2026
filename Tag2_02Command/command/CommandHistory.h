@@ -5,6 +5,7 @@
 #pragma once
 #include <iostream>
 #include <memory>
+#include <stack>
 #include "Command.h"
 
 namespace command {
@@ -13,17 +14,32 @@ namespace command {
 
     class CommandHistory {
     public:
-        auto add(const CommandPointer &c) -> void {
-            if (c->isQuery()) return;                       // Abfragen gehören nicht in die Historie
+        auto add(const CommandPointer &command) -> void {
+            if (command->isQuery()) return;                       // Abfragen gehören nicht in die Historie
             std::stack<CommandPointer>().swap(redoStack);   // Nach einer neuen Aktion ist Redo hinfällig
+            undoStack.push(command);
         }
 
         auto undo() -> void {
-            std::cout << "Can't undo" << std::endl;
+            if (undoStack.empty()) {
+                std::cout << "Can't undo" << std::endl;
+                return;
+            }
+            const auto command = undoStack.top();
+            undoStack.pop();
+            command->undo();
+            redoStack.push(command);
         }
 
         auto redo() -> void {
-            std::cout << "Can't redo" << std::endl;
+            if (redoStack.empty()) {
+                std::cout << "Can't redo" << std::endl;
+                return;
+            }
+            const auto command = redoStack.top();
+            redoStack.pop();
+            command->execute();   // führt den Befehl erneut aus (und sichert den alten Wert neu)
+            undoStack.push(command);
         }
 
     private:
