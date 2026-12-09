@@ -7,7 +7,14 @@
 #include <ostream>
 #include <string>
 #include <vector>
-
+/**
+ * Composite: Einzelobjekte (Leaf) und Gruppen (Node) haben dieselbe Schnittstelle.
+ * Wer einen AbstractNode in der Hand hat, muss nicht wissen, ob dahinter ein
+ * Blatt oder ein ganzer Teilbaum steckt.
+ *
+ * enable_shared_from_this: Ein Knoten kann sich selbst als shared_ptr/weak_ptr
+ * ausgeben. Das braucht Node::append, um sich dem Kind als Elternteil zu melden.
+ */
 class AbstractNode  : public std::enable_shared_from_this<AbstractNode> {
 public:
     using AbstractNodeShared = std::shared_ptr<AbstractNode>;

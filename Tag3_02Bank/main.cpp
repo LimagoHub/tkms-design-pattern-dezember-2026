@@ -38,6 +38,7 @@ auto main() -> int {
         e2->append(e2_1);
         e2->append(e2_2);
 
-        travers(root);
+        //travers(root);
+        root->ausgabe();
         return 0;
 }
