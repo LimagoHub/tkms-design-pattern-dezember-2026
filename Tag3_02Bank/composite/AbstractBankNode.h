@@ -79,15 +79,18 @@ public:
 
         // Prefix: zum nächsten Knoten in Pre-order. Am Ende bleibt er am Ende.
         auto operator++() -> Iterator & {
-           // Todo Implement this
-           return *this;
+            if (!is_end()) {
+                get_next_child();
+            }
+            return *this;
         }
 
         // Postfix: liefert den alten Stand (Kopie), schaltet aber weiter.
         // Das Dummy-"int" unterscheidet nur von der Prefix-Form.
         auto operator++(int) -> Iterator {
-            // Todo Implement this
-            return *this;
+            Iterator tmp = *this;
+            ++(*this);
+            return tmp;
         }
 
         // Verglichen wird nur der aktuelle Knoten, nicht die Ebene. Am Ende ist er
@@ -98,26 +101,31 @@ public:
     private:
         // Zustand "Ende" = kein aktueller Knoten.
         [[nodiscard]] auto is_end() const -> bool {
-            // Todo Implement this
-            return false;
+            return current_node == nullptr;
         }
 
         // Der End-Iterator ist ein Iterator ohne aktuellen Knoten.
         auto the_end() -> void {
-            // Todo Implement this
+            depth = -1;
+            current_node = nullptr;
         }
 
         // Eine Ebene nach oben. Gibt false zurück, wenn dabei der Startknoten verlassen wird.
         // depth 0 heißt: Wir sind wieder am Startknoten. Seine Geschwister gehören nicht
         // mehr zum Teilbaum, deshalb ist der Durchlauf zu Ende (the_end).
         [[nodiscard]] auto go_up_to(pointer ptr) -> bool {
-            // Todo Implement this
+            current_node = ptr;
+            if (--depth <= 0) {
+                the_end();
+                return false;
+            }
             return true;
         }
 
         // Eine Ebene nach unten (zum Kind): depth wächst um 1.
         auto go_down_to(pointer ptr) -> void {
-            // Todo Implement this
+            current_node = ptr;
+            ++depth;
         }
 
         // Holt das Elternteil in parent_node. Es steckt in einem weak_ptr, lock() liefert
@@ -130,20 +138,38 @@ public:
         // Springt zum ersten Kind von parent_node. Hier ist parent_node der aktuelle Knoten,
         // dessen Kinder betrachtet werden. Blätter liefern eine leere Kinderliste.
         [[nodiscard]] auto get_first_child_of_parent() -> bool {
-            // Todo Implement this
+            const auto &children = parent_node->getChildren();
+            if (!children.empty()) {
+                go_down_to(children[0]);
+                return true;
+            }
             return false;
         }
 
         // Sucht den aktuellen Knoten in der Kinderliste von parent_node und nimmt den darauf
         // folgenden. Ist der aktuelle Knoten der letzte in der Liste, gibt es keins: false.
         [[nodiscard]] auto find_next_sibling() -> bool {
-            // Todo Implement this
+            const auto &children = parent_node->getChildren();
+            bool found{false};
+            for (auto &child : children) {
+                if (found) {
+                    current_node = child;   // gleiche Ebene, depth bleibt
+                    return true;
+                }
+                found = (child == current_node);
+            }
             return false;
         }
 
         // Nächstes Geschwister des aktuellen Knotens, soweit es noch im Teilbaum liegt.
         [[nodiscard]] auto get_next_sibling() -> bool {
-            // Todo Implement this
+            if (depth > 0) {   // am Startknoten (depth 0) gibt es keine Geschwister: dort ist Schluss
+                if (get_parent()) {
+                    if (find_next_sibling()) {
+                        return true;
+                    }
+                }
+            }
             return false;
         }
 
@@ -151,7 +177,15 @@ public:
         // Die Schleife steigt so lange auf, bis es ein Geschwister gibt oder der
         // Startknoten erreicht ist (go_up_to liefert dann false).
         auto get_next_child() -> void {
-            // Todo Implement this
+            parent_node = current_node;
+            if (!get_first_child_of_parent()) {      // 1. kein Kind
+                while (!get_next_sibling()) {         // 2. kein nächstes Geschwister ...
+                    if (!go_up_to(parent_node)) {     // 3. ... also hoch; oben angekommen?
+                        the_end();                    // 4. fertig
+                        break;
+                    }
+                }
+            }
         }
 
         int depth{0};          // Ebene relativ zum Startknoten, -1 = Ende
@@ -183,12 +217,20 @@ public:
         return os;
     }
 
-    auto ausgabe() const -> void {
-        std::cout << *this << std::endl;
-        for (const auto &child : this->getChildren()) {
-            child->ausgabe();
+    // Gibt den Teilbaum ab diesem Knoten aus: mit dem Iterator, ohne Rekursion.
+    auto ausgabe() -> void {
+        for (auto &knoten : *this) {
+            std::cout << knoten << std::endl;
         }
     }
+
+    // Vorher: rekursiv über getChildren()
+    // auto ausgabe() const -> void {
+    //     std::cout << *this << std::endl;
+    //     for (const auto &child : this->getChildren()) {
+    //         child->ausgabe();
+    //     }
+    // }
 
     // Ein Blatt hat keine Kinder und liefert deshalb eine leere Liste. So kann
     // man bei jedem Knoten ohne Typprüfung nach den Kindern fragen.

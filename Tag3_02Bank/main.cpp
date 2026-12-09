@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <iostream>
 #include <memory>
 
@@ -41,6 +42,20 @@ auto main() -> int {
         //travers(root);
         root->ausgabe();
 
+        // Range-for: läuft mit dem Iterator über den ganzen Baum
+        std::cout << "--- for-Schleife ---\n";
+        for (auto &knoten : *root) {
+                std::cout << knoten.getName() << " ";
+        }
+        std::cout << "\n";
 
+        // std::for_each aus <algorithm>: dieselbe Schleife als Algorithmus
+        std::cout << "--- std::for_each ---\n";
+        std::for_each(root->begin(), root->end(), [](const AbstractBankNode &knoten) {
+                std::cout << knoten.getName() << " ";
+        });
+        std::cout << "\n";
+
+        
         return 0;
 }
