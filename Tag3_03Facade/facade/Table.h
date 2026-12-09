@@ -38,84 +38,33 @@ namespace facade {
 
         // Spalten werden hier ab 0 gezählt, wie in C++ üblich (das Untersystem zählt ab 1).
         auto getColumnName(int i) -> const std::string & {
-            return getResultSetMetaData().getColumnName(i + 1);
+            return "";
         }
 
         auto getString(int column) -> std::string {
-            return getString(getColumnName(column));
+            return "";
         }
 
         auto getString(const std::string &name) -> std::string {
-            return getZeile().at(name);
+            return "";
         }
 
         auto getColumnCount() -> int {
-            if (columnCount == -1) {
-                columnCount = getResultSetMetaData().getColumnCount();
-            }
-            return columnCount;
+
+            return 0;
         }
 
         // Geht zur nächsten Zeile und legt ihre Werte ab. false, wenn keine mehr da ist.
         auto next() -> bool {
-            if (!getResultSet().next()) {
-                return false;
-            }
-            exchangeData();
+
             return true;
         }
 
     private:
-        // Kopiert die aktuelle Zeile aus dem ResultSet in die Map (Spaltenname -> Wert).
-        auto exchangeData() -> void {
-            for (int column = 0; column < getColumnCount(); ++column) {
-                getZeile()[getColumnName(column)] = getResultSet().getString(getColumnName(column));
-            }
-        }
 
-        auto getConnection() -> db::Connection & {
-            if (!connection) {
-                connection = db::DriverManager::getConnection(CONNECTION_STRING, "sa", "");
-            }
-            return *connection;
-        }
-
-        auto getStatement() -> db::Statement & {
-            if (!statement) {
-                statement = getConnection().createStatement();
-            }
-            return *statement;
-        }
-
-        auto getResultSet() -> db::ResultSet & {
-            if (!resultSet) {
-                resultSet = getStatement().executeQuery(sql_);
-            }
-            return *resultSet;
-        }
-
-        auto getResultSetMetaData() -> const db::ResultSetMetaData & {
-            if (!resultSetMetaData) {
-                resultSetMetaData = getResultSet().getMetaData();
-            }
-            return *resultSetMetaData;
-        }
-
-        auto getZeile() -> std::map<std::string, std::string> & {
-            return zeile;
-        }
-
-        static constexpr const char *CONNECTION_STRING = "db:c:/tmp/db/tkms";
 
         const std::string sql_;
 
-        // Reihenfolge wichtig: Der Destruktor räumt rückwärts auf. Zuerst das
-        // ResultSet, dann das Statement, zuletzt die Verbindung.
-        std::unique_ptr<db::Connection> connection;
-        std::unique_ptr<db::Statement> statement;
-        std::unique_ptr<db::ResultSet> resultSet;
-        std::optional<db::ResultSetMetaData> resultSetMetaData;
-        std::map<std::string, std::string> zeile;
-        int columnCount{-1};
+
     };
 } // facade
