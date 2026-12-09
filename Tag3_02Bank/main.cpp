@@ -65,11 +65,7 @@ auto main() -> int {
         visitor::PrintVisitor printVisitor;
         root->iterate(printVisitor);
 
-        // Iterator + Visitor: Summe. Neue Operation, ohne die Knoten zu ändern.
-        std::cout << "--- Saldo-Visitor (Root, dann nur E2) ---\n";
-        visitor::konto_gruppen_visitor saldoVisitor;
-        root->iterate(saldoVisitor);
-        e2->iterate(saldoVisitor);
+    
 
         return 0;
 }
