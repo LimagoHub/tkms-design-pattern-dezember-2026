@@ -46,6 +46,7 @@ namespace facade {
         }
 
         auto getString(const std::string &name) -> std::string {
+
             return getZeile().at(name);
         }
 
@@ -74,6 +75,7 @@ namespace facade {
         }
 
         auto getConnection() -> db::Connection & {
+
             if (!connection) {
                 connection = db::DriverManager::getConnection(CONNECTION_STRING, "sa", "");
             }
@@ -102,6 +104,9 @@ namespace facade {
         }
 
         auto getZeile() -> std::map<std::string, std::string> & {
+            for (int column = 0; column < getColumnCount(); ++column) {
+                getZeile()[getColumnName(column)] = "/*Empty*/";
+            }
             return zeile;
         }
 
