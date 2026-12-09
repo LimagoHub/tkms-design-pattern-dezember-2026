@@ -29,12 +29,18 @@ auto ohneFassade() -> void {
         std::cout << std::left << std::setw(SPALTENBREITE) << metaData.getColumnName(i);
     }
     std::cout << "\n";
-    for (int zeile = 0; zeile < ANZAHL_ZEILEN && resultSet->next(); ++zeile) {
+    while (resultSet->next()) {
         for (int i = 1; i <= metaData.getColumnCount(); ++i) {
             std::cout << std::left << std::setw(SPALTENBREITE) << resultSet->getString(metaData.getColumnName(i));
         }
         std::cout << "\n";
     }
+    /*for (int zeile = 0; zeile < ANZAHL_ZEILEN && resultSet->next(); ++zeile) {
+        for (int i = 1; i <= metaData.getColumnCount(); ++i) {
+            std::cout << std::left << std::setw(SPALTENBREITE) << resultSet->getString(metaData.getColumnName(i));
+        }
+        std::cout << "\n";
+    }*/
     // Aufräumen übernehmen hier die Destruktoren (rückwärts: ResultSet, Statement, Connection).
 }
 

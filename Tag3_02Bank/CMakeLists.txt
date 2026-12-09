@@ -10,4 +10,6 @@ add_executable(Tag3_02Bank main.cpp
         composite/visitor/konto_visitor.h
         composite/visitor/abstract_konto_visitor.h
         composite/visitor/PrintVisitor.h
-)
+        composite/visitor/KontoGruppenSaldenVisitor.h
+        composite/visitor/WeltspartagVisitor.h
+        composite/visitor/ZinsenVisitor.h)

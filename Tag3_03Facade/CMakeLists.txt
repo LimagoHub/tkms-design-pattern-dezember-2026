@@ -9,7 +9,8 @@ add_executable(Tag3_03Facade main.cpp
         db/ResultSet.h
         db/Statement.h
         db/Connection.h
-        db/DriverManager.h)
+        db/DriverManager.h
+        facade/Table.h)
 
 # Pfad zur Beispieldatei: unabhängig davon, aus welchem Ordner das Programm gestartet wird.
 target_compile_definitions(Tag3_03Facade PRIVATE

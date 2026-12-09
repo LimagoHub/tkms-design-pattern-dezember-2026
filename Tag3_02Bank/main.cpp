@@ -5,7 +5,9 @@
 #include "composite/Konto.h"
 #include "composite/KontoGruppe.h"
 #include "composite/visitor/PrintVisitor.h"
-#include "composite/visitor/konto_gruppen_visitor.h"
+#include "composite/visitor/KontoGruppenSaldenVisitor.h"
+#include "composite/visitor/WeltspartagVisitor.h"
+#include "composite/visitor/ZinsenVisitor.h"
 
 using namespace composite;
 auto travers(const std::shared_ptr<AbstractBankNode> &node) -> void {
@@ -65,7 +67,24 @@ auto main() -> int {
         visitor::PrintVisitor printVisitor;
         root->iterate(printVisitor);
 
-    
+        // Summe aller Salden: einmal ab Root, einmal nur der Teilbaum E2
+        std::cout << "--- KontoGruppenSaldenVisitor (Root, dann nur E2) ---\n";
+        visitor::KontoGruppenSaldenVisitor saldenVisitor;
+        root->iterate(saldenVisitor);
+        e2->iterate(saldenVisitor);
+
+        // Visitors, die etwas verändern: Weltspartag (5 Euro je Konto), dann 2,5 % Zinsen
+        std::cout << "--- Weltspartag ---\n";
+        visitor::WeltspartagVisitor weltspartagVisitor;
+        root->iterate(weltspartagVisitor);
+        root->iterate(printVisitor);
+        root->iterate(saldenVisitor);
+
+        std::cout << "--- Zinsen 2.5 Prozent ---\n";
+        visitor::ZinsenVisitor zinsenVisitor{2.5};
+        root->iterate(zinsenVisitor);
+        root->iterate(printVisitor);
+        root->iterate(saldenVisitor);
 
         return 0;
 }
