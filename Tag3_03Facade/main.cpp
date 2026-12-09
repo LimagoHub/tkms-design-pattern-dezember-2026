@@ -11,6 +11,7 @@
 #include "db/ResultSet.h"
 #include "db/ResultSetMetaData.h"
 #include "db/Statement.h"
+#include "facade/Table.h"
 
 namespace {
     constexpr int SPALTENBREITE = 40;
@@ -44,8 +45,47 @@ auto ohneFassade() -> void {
     // Aufräumen übernehmen hier die Destruktoren (rückwärts: ResultSet, Statement, Connection).
 }
 
+// Mit Fassade: dieselbe Ausgabe, ein Objekt, keine Reihenfolge, keine Verwaltung.
+auto mitFassade() -> void {
+    facade::Table table{"select * from tbl_personen"};
+
+    for (int i = 0; i < table.getColumnCount(); ++i) {
+        std::cout << std::left << std::setw(SPALTENBREITE) << table.getColumnName(i);
+    }
+    std::cout << "\n";
+    while (table.next()) {
+        for (int i = 0; i < table.getColumnCount(); ++i) {
+            std::cout << std::left << std::setw(SPALTENBREITE) << table.getString(i);
+        }
+        std::cout << "\n";
+    }
+}
+
 auto main() -> int {
     std::cout << "--- Ohne Fassade ---\n";
     ohneFassade();
+
+    std::cout << "\n--- Mit Fassade ---\n";
+    mitFassade();
+
+    // Die Fassade bietet auch den Zugriff über den Spaltennamen.
+    std::cout << "\n--- Alle Zeilen zählen und eine Zelle über den Namen lesen ---\n";
+    facade::Table table{"select * from tbl_personen"};
+    int anzahl = 0;
+    std::string letzterNachname;
+    while (table.next()) {
+        ++anzahl;
+        letzterNachname = table.getString("last_name");
+    }
+    std::cout << anzahl << " Zeilen, letzter Nachname: " << letzterNachname << "\n";
+
+    // Fehler im Untersystem erreichen den Aufrufer als Ausnahme.
+    std::cout << "\n--- Fehlerfall ---\n";
+    try {
+        facade::Table kaputt{"select * from gibt_es_nicht"};
+        kaputt.next();
+    } catch (const std::exception &e) {
+        std::cout << "Fehler: " << e.what() << "\n";
+    }
     return 0;
 }
