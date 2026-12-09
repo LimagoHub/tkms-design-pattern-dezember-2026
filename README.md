@@ -21,6 +21,7 @@
 | 2 | `Tag2_05BuilderCalculator` | Builder (Alternative zur Factory) | Erzeugungsmuster | Rechner mit `withLogging()` und `withSecure()` |
 | 3 | `Tag3_01Composite` | Composite | Strukturmuster | Baum aus Knoten und Blättern |
 | 3 | `Tag3_02Bank` | Composite | Strukturmuster | Konten und Kontogruppen |
+| 3 | `Tag3_03Facade` | Facade | Strukturmuster | Datenbank-Untersystem hinter der Klasse `Table` |
 | – | `ObserverMitAny` | Observer (Variante) | Verhaltensmuster | Event mit `std::function` und `std::any` |
 | – | `LoggerProjekt` | Dependency Injection / Strategy | – | Logger mit austauschbarem `Writer` (nur Gerüst) |
 
@@ -279,3 +280,38 @@ Dieselbe Aufgabe wie bei der Factory (`Tag1_01Factory`): Der Rechner soll wahlwe
 4. **`build()` ist `const`:** Der Builder bleibt unverändert und baut bei jedem Aufruf eine neue Kette. Man kann ihn weiterverwenden.
 5. **`main`:** Vier Fälle: nackter Rechner, nur Logging, Logging und Secure (mit vertauschten `with`-Aufrufen) und ein wiederverwendeter Builder. Dort baut derselbe Builder erst einen Rechner mit Logging und, nach `withSecure()`, einen zweiten mit Logging und Secure. Der erste bleibt davon unberührt.
 6. **Factory oder Builder?** Beide lösen dasselbe Problem. Die Factory ist kürzer, wenn es wenige feste Varianten gibt. Der Builder lohnt sich, wenn viele optionale Angaben dazukommen oder die Angaben nacheinander gesammelt werden.
+
+### Facade (`Tag3_03Facade`, Commits `d7b9e3a` und `1f85cef`)
+
+Eine einfache Schnittstelle vor einem komplizierten Untersystem. Das Beispiel liest eine Tabelle aus einer (simulierten) Datenbank. Dazu sind fünf Klassen nötig, die Fassade `facade::Table` macht daraus ein einziges Objekt.
+
+1. **Das Untersystem (`db`):** Wie bei JDBC sind es mehrere Klassen, die man in fester Reihenfolge verbindet:
+   - `DriverManager::getConnection(url, user, password)` liefert eine `Connection`,
+   - `Connection::createStatement()` liefert ein `Statement`,
+   - `Statement::executeQuery(sql)` liefert ein `ResultSet`,
+   - `ResultSet::getMetaData()` liefert die `ResultSetMetaData` mit Spaltenanzahl und -namen,
+   - `ResultSet::next()` und `getString(spaltenname)` lesen Zeile für Zeile.
+2. **Die Datenbank ist simuliert:** `Database` liest `data/tbl_personen.csv` (Trennzeichen `;`, erste Zeile sind die Spaltennamen, 200 Personen). Sie gehört nicht zum Pattern, sie macht nur das Beispiel lauffähig. Der Pfad kommt aus CMake (`DATA_FILE`), das Programm läuft also aus jedem Ordner. `Statement` versteht nur `select * from tbl_personen`, `DriverManager` prüft nur den Benutzer `sa`. Alles andere wirft eine Ausnahme.
+3. **Das Problem, `ohneFassade()` in `main`:** Der Aufrufer muss das Untersystem selbst bedienen. Dabei gibt es drei Stolpersteine:
+   - **Reihenfolge:** Connection → Statement → ResultSet → MetaData, jede Stufe braucht die vorige.
+   - **Spalten zählen ab 1** (`getColumnName(1)` ist die erste Spalte).
+   - **Aufräumen:** Alles muss in umgekehrter Reihenfolge wieder freigegeben werden. Hier übernehmen das die Destruktoren der `unique_ptr`.
+   Jeder, der eine Tabelle lesen will, schreibt diesen Block neu, und jede Änderung am Untersystem betrifft alle diese Stellen.
+4. **Die Fassade `facade::Table`:** Sie bietet nur, was der Aufrufer braucht:
+   ```cpp
+   facade::Table table{"select * from tbl_personen"};
+   while (table.next()) {
+       for (int i = 0; i < table.getColumnCount(); ++i) {
+           std::cout << table.getString(i);
+       }
+   }
+   ```
+   `getColumnCount()`, `getColumnName(i)`, `next()` und `getString(spalte)`, wahlweise mit dem Spaltenindex oder dem Spaltennamen (`getString("last_name")`). Der Aufrufer kennt kein `Connection`, kein `Statement` und kein `ResultSet`.
+5. **Zählung ab 0:** Die Fassade zählt Spalten wie in C++ üblich ab 0 und rechnet intern mit `i + 1` auf das Untersystem um. Der Stolperstein ist damit an einer Stelle versteckt.
+6. **Lazy Initialization:** Der Konstruktor merkt sich nur den SQL-Text. Verbindung, Statement, ResultSet und MetaData entstehen erst beim ersten Gebrauch. Jede private Methode (`getConnection()`, `getStatement()`, `getResultSet()`, `getResultSetMetaData()`) legt an, was sie braucht, und ruft dazu die vorherige auf. Die Kette läuft also rückwärts: Wer die Spaltennamen will, löst Statement und Verbindung automatisch aus.
+7. **Besitz und Zugriff:** Die Fassade **besitzt** Connection, Statement und ResultSet als `std::unique_ptr`-Member. Die privaten `getXxx()`-Methoden geben nur eine **Referenz** zurück (`db::ResultSet &`). Ein `unique_ptr` stünde für „Besitz abgeben“, und die Fassade soll ihre Teile behalten. Aus einer Referenz lässt sich kein `unique_ptr` machen, weil jemand anderes Besitzer ist. Die Metadaten sind ein `std::optional<db::ResultSetMetaData>`, ein Wertobjekt ohne Heap.
+8. **RAII, Aufräumen im Destruktor:** `Table` hat keinen eigenen Destruktor-Code, nur den Standard. C++ zerstört die Member in **umgekehrter Reihenfolge der Deklaration**: erst die Zeile und die Metadaten, dann `resultSet`, dann `statement`, zuletzt `connection`. Deshalb stehen die Member in genau dieser Reihenfolge, mit einem Kommentar. Das ResultSet darf nie länger leben als die Verbindung, aus der es kommt.
+9. **Zeile in einer Map:** `next()` kopiert die aktuelle Zeile in eine `std::map<std::string, std::string>` (Spaltenname → Wert, `exchangeData()`). So kann man denselben Wert mehrfach lesen. `getString(i)` schlägt dazu den Spaltennamen nach und liest aus der Map.
+10. **Fehler gehen durch:** Die Fassade fängt nichts ab. Eine unbekannte Tabelle löst im `Statement` eine Ausnahme aus, die beim Aufrufer ankommt. Im Beispiel passiert das erst beim ersten `next()`, weil die Abfrage verzögert ausgeführt wird.
+11. **`main`:** Zuerst `ohneFassade()`, dann `mitFassade()` mit identischer Ausgabe (die Kopfzeile und 200 Personen). Danach werden mit der Fassade alle Zeilen gezählt und der letzte Nachname über den Spaltennamen gelesen (200 Zeilen, `Wrintmore`). Zuletzt zeigt der Fehlerfall `select * from gibt_es_nicht` die Meldung „nicht unterstützte Abfrage“.
+12. **Was die Fassade nicht ist:** Sie ist kein neues Untersystem und sperrt das alte nicht ab. Wer mehr braucht (Transaktionen, Prepared Statements), kann weiter direkt auf `db` zugreifen. Sie ist auch kein Adapter: Ein Adapter passt eine vorhandene Schnittstelle an eine andere an, eine Fassade macht eine vorhandene Schnittstelle **einfacher**. Die Kosten: Die Fassade kann nur das, was ihre Autoren eingebaut haben. `Table` ist außerdem nicht kopierbar, weil sie ihre Teile besitzt.
