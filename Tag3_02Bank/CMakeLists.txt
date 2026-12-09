@@ -6,4 +6,8 @@ set(CMAKE_CXX_STANDARD 17)
 add_executable(Tag3_02Bank main.cpp
         composite/AbstractBankNode.h
         composite/Konto.h
-        composite/KontoGruppe.h)
+        composite/KontoGruppe.h
+        composite/visitor/konto_visitor.h
+        composite/visitor/abstract_konto_visitor.h
+        composite/visitor/PrintVisitor.h
+        composite/visitor/konto_gruppen_visitor.h)

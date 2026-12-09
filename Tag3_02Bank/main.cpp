@@ -4,6 +4,10 @@
 
 #include "composite/Konto.h"
 #include "composite/KontoGruppe.h"
+#include "composite/visitor/PrintVisitor.h"
+#include "composite/visitor/konto_gruppen_visitor.h"
+
+using namespace composite;
 auto travers(const std::shared_ptr<AbstractBankNode> &node) -> void {
         std::cout << *node << std::endl;
         for (auto &child : node->getChildren()) {
@@ -56,6 +60,16 @@ auto main() -> int {
         });
         std::cout << "\n";
 
-        
+        // Iterator + Visitor: Ausgabe
+        std::cout << "--- PrintVisitor ---\n";
+        visitor::PrintVisitor printVisitor;
+        root->iterate(printVisitor);
+
+        // Iterator + Visitor: Summe. Neue Operation, ohne die Knoten zu ändern.
+        std::cout << "--- Saldo-Visitor (Root, dann nur E2) ---\n";
+        visitor::konto_gruppen_visitor saldoVisitor;
+        root->iterate(saldoVisitor);
+        e2->iterate(saldoVisitor);
+
         return 0;
 }

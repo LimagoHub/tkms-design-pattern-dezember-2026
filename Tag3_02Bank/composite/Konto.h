@@ -6,20 +6,28 @@
 
 #include "AbstractBankNode.h"
 
-// Das Blatt: ein einzelnes Konto mit Saldo. Hat keine Kinder.
-class Konto : public AbstractBankNode {
-public:
-    using AbstractBankNode::AbstractBankNode;
+namespace composite {
 
-    auto print(std::ostream &os) const -> void override {
-        os << std::string{"Konto: "};
-        AbstractBankNode::print(os);
-        os << " Saldo: " << getSaldo();
-    }
+    // Das Blatt: ein einzelnes Konto mit Saldo. Hat keine Kinder.
+    class Konto : public AbstractBankNode {
+    public:
+        using AbstractBankNode::AbstractBankNode;
 
-    auto getSaldo() const -> double { return saldo; }
-    auto setSaldo(double newSaldo) -> void { saldo = newSaldo; }
+        auto print(std::ostream &os) const -> void override {
+            os << std::string{"Konto: "};
+            AbstractBankNode::print(os);
+            os << " Saldo: " << getSaldo();
+        }
 
-private:
-    double saldo{0};
-};
+        auto getSaldo() const -> double { return saldo; }
+        auto setSaldo(double newSaldo) -> void { saldo = newSaldo; }
+
+        auto accept(Visitor &visitor) -> void override {
+            visitor.visit(*this);
+        }
+
+    private:
+        double saldo{0};
+    };
+
+} // namespace composite
