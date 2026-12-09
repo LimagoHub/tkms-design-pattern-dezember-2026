@@ -38,6 +38,7 @@ private:
         using pointer = T *;
         using reference = T &;
 
+        Iterator() = default;   // nötig für einen vollwertigen Forward-Iterator
         explicit Iterator(pointer ptr) : m_ptr(ptr) {}
 
         auto operator*() const -> reference { return *m_ptr; }
@@ -50,7 +51,7 @@ private:
         friend auto operator!=(const Iterator &a, const Iterator &b) -> bool { return a.m_ptr != b.m_ptr; }
 
     private:
-        pointer m_ptr;
+        pointer m_ptr{nullptr};
     };
 
 public:

@@ -157,7 +157,7 @@ Ein kleiner Rechner, der Befehle von der Konsole liest. Die erste Version (Commi
 Zustand eines Objekts sichern und später wiederherstellen, ohne seine Kapselung zu verletzen. Beispiel ist wieder das `Schwein`, diesmal ohne Beobachter.
 
 1. **Das Problem:** Das Schwein hat private Felder `name` und `gewicht`. Soll man seinen Zustand speichern und zurückholen können, ohne dass dafür Getter und Setter für alles nötig sind oder fremder Code den Zustand lesen oder verfälschen kann?
-2. **Drei Rollen:** Das `Schwein` ist der Originator, es erzeugt und liest Mementos. Das Memento ist der Schnappschuss. `main` ist der Caretaker, es bewahrt das Memento nur auf.
+2. **Drei Rollen:** Das `Schwein` (erbt von der kleinen Basisklasse `Tier` mit virtuellem Destruktor) ist der Originator, es erzeugt und liest Mementos. Das Memento ist der Schnappschuss. `main` ist der Caretaker, es bewahrt das Memento nur auf.
 3. **Das Interface `SchweineMemento`:** Absichtlich ohne Methoden, mit virtuellem Destruktor. Der Caretaker sieht nur diesen Typ und kann nichts auslesen.
 4. **Das echte Memento `MySchweineMemento`:** Eine private, im `Schwein` verschachtelte Klasse. Sie speichert Name und Gewicht in `const`-Feldern, ein Memento ist ein unveränderlicher Schnappschuss. Nur das Schwein kennt den Typ.
 5. **Sichern und Wiederherstellen:** `getMemento()` gibt ein `std::shared_ptr<SchweineMemento>` mit dem aktuellen Zustand zurück. `setMemento()` wandelt es mit `std::dynamic_pointer_cast` in den echten Typ um. Ist das nicht möglich, weil das Memento nicht von einem Schwein stammt, wirft es `std::invalid_argument`. Sonst werden Name und Gewicht zurückgesetzt.
@@ -166,17 +166,84 @@ Zustand eines Objekts sichern und später wiederherstellen, ohne seine Kapselung
 
 ### Iterator (`Tag2_03Iterator`, Commit `d971133`)
 
-Ein eigener Container, den man durchlaufen kann, ohne zu wissen, wie er die Elemente speichert.
+Ein eigener Container, den man durchlaufen kann, ohne zu wissen, wie er die Elemente speichert. Das Beispiel besteht aus zwei Dateien: `Integers.h` (Container und Iterator) und `main.cpp` (vier Arten, den Container zu durchlaufen).
 
-1. **Das Problem:** Der Aufrufer soll die Elemente eines Containers der Reihe nach besuchen, ohne dessen Aufbau zu kennen. Heute ist es ein Array, morgen vielleicht eine Liste.
-2. **Das Pattern steckt in der Sprache:** In C++ ist der Iterator fest eingebaut. Wer `begin()` und `end()` mit passenden Iteratoren anbietet, kann den Container mit Range-for, mit klassischen Schleifen und mit allen STL-Algorithmen benutzen (`std::for_each`, `std::accumulate` und andere). Ein eigenes Iterator-Interface wie in anderen Sprachen ist nicht nötig.
-3. **Der Container `Integers`:** Er hält ein festes Array mit zehn `int`. Das Array ist `private`, von außen kommt man nur über die Iteratoren heran.
-4. **Der Iterator als Vorlage:** `Iterator<T>` ist ein verschachteltes Klassen-Template, damit ein Code für zwei Fälle reicht: `Iterator<int>` liest und ändert Elemente, `Iterator<const int>` liest nur. Öffentlich sind nur die Aliase `iterator` und `const_iterator`.
-5. **Operationen:** `operator*` liefert das Element, `operator->` den Zeiger darauf. `operator++` gibt es als Prefix und als Postfix (das `int` im Parameter ist nur ein Kennzeichen). `==` und `!=` sind als `friend` im Iterator definiert und vergleichen die Zeiger.
-6. **Die fünf Aliase:** `iterator_category`, `difference_type`, `value_type`, `pointer` und `reference`. Die STL-Algorithmen lesen daran ab, was der Iterator kann. Die Basisklasse `std::iterator` ist seit C++17 veraltet, deshalb stehen sie im Iterator selbst.
-7. **Kategorie:** Der Iterator ist ein Forward-Iterator, er läuft nur vorwärts und lässt sich mehrfach durchlaufen. Die Kommentare im Code ordnen ihn ein: Input, Output, Forward, Bidirectional, Random Access.
-8. **`begin()` und `end()`:** Je einmal für den veränderbaren und einmal für den `const`-Container. `end()` zeigt hinter das letzte Element, das ist die Konvention der STL. So braucht es kein `const_cast`.
-9. **`main`:** Vier Wege über denselben Container: Range-for schreibend (`auto &`), Range-for lesend (`auto const &`), klassische Schleife mit `++iter` (so übersetzt der Compiler Range-for) und `std::for_each` mit einem Lambda. Am Ende summiert `std::accumulate` über einen `const Integers &`: 10 mal 101 ergibt 1010.
+**Das Problem und die Idee**
+
+1. **Das Problem:** Der Aufrufer soll die Elemente eines Containers der Reihe nach besuchen, ohne dessen Aufbau zu kennen. Heute ist es ein Array, morgen vielleicht eine verkettete Liste oder ein Baum. Gäbe der Container sein Array heraus, wäre jede Schleife im Programm an dieses Array gekoppelt. Eine Änderung der Speicherung bräuchte Änderungen an allen Stellen, die den Container benutzen.
+2. **Die Idee:** Das Durchlaufen wird in ein eigenes Objekt ausgelagert, den Iterator. Er weiß, wo man gerade steht und wie man zum nächsten Element kommt. Der Container liefert den Iterator, der Aufrufer benutzt nur ihn.
+3. **Die Rollen:** `Integers` ist das Aggregat (der Container). `Integers::Iterator<T>` ist der Iterator. `main` ist der Client, der nur `begin()`, `end()` und die Operationen des Iterators kennt.
+4. **In C++ steckt das Pattern in der Sprache:** Im ursprünglichen Pattern ist der Iterator ein Interface mit Methoden wie `first()`, `next()`, `isDone()` und `currentItem()`. C++ geht einen anderen Weg: Der Iterator verhält sich wie ein Zeiger. Mit `*` greift man auf das Element zu, mit `++` geht man weiter, mit `==` und `!=` vergleicht man. Es gibt kein gemeinsames Basis-Interface und keine virtuellen Aufrufe, der Compiler löst alles zur Übersetzungszeit auf. Wer `begin()` und `end()` anbietet, kann den Container mit Range-for, mit klassischen Schleifen und mit allen STL-Algorithmen benutzen (`std::for_each`, `std::accumulate`, `std::find`, `std::sort` und andere).
+
+**Der Container `Integers`**
+
+5. **Aufbau:** `Integers` hält ein festes Array `int data[SIZE]{}` mit `SIZE` = 10. Die Klammern `{}` setzen alle Elemente auf 0. Das Array ist `private`, von außen kommt man nur über die Iteratoren heran. Genau das ist der Gewinn: Die Speicherung ist ein Geheimnis des Containers.
+6. **Die Konstante `SIZE`:** Sie ist `static constexpr std::size_t` und öffentlich, damit man sie von außen lesen kann. Sie steht im Header, braucht aber keine Definition in einer `.cpp`, weil `constexpr static` seit C++17 automatisch `inline` ist.
+
+**Der Iterator als Klassen-Template**
+
+7. **Warum ein Template?** Es gibt zwei Fälle. Ein veränderbarer Container braucht einen Iterator, über den man Elemente lesen und schreiben darf. Ein `const`-Container darf nur gelesen werden. Beide Iteratoren sind bis auf den Elementtyp identisch. Statt den Code zu kopieren, steht er einmal als `template<typename T> struct Iterator`. `Iterator<int>` liest und ändert, `Iterator<const int>` liest nur. Der Compiler erzeugt beide Klassen aus derselben Vorlage.
+8. **Sichtbarkeit:** Die Vorlage steht im `private`-Bereich von `Integers`. Von außen sieht man nur die zwei Aliase `Integers::iterator` und `Integers::const_iterator`. Der Aufrufer schreibt meist `auto`, so bleibt der Typ ein Implementierungsdetail. Die Namen `iterator` und `const_iterator` sind außerdem eine STL-Konvention, auf die sich Template-Code verlässt (zum Beispiel `typename C::iterator`).
+9. **Zustand:** Der Iterator hält nur einen Zeiger `m_ptr` auf das aktuelle Element. Er kopiert keine Daten, ein Iterator ist billig und wird in der STL immer als Wert übergeben und kopiert.
+10. **Konstruktor:** `explicit Iterator(pointer ptr)` nimmt den Zeiger. `explicit` verhindert, dass ein rohes `int *` stillschweigend zu einem Iterator wird. Der Konstruktor ist öffentlich, aber weil das ganze Template `private` in `Integers` liegt, kann ihn von außen niemand mit Namen aufrufen.
+
+**Die Operationen**
+
+11. **Dereferenzieren:** `operator*` liefert eine Referenz auf das Element (`reference` = `T &`). Weil sie eine Referenz ist, funktioniert `*iter += 1` und `i = 100` in der Range-for-Schleife. Bei `Iterator<const int>` ist `T` gleich `const int`, die Referenz also `const int &`, und Schreiben wird vom Compiler abgelehnt. Die Methode ist selbst `const`: Sie verändert den Iterator nicht, nur das Element dahinter.
+12. **Pfeil:** `operator->` liefert den Zeiger auf das Element. Bei `int` ist das nicht nützlich, bei einem Container mit Objekten schon (`iter->methode()`). Ein vollständiger Iterator bietet ihn an, die Kategorie verlangt ihn.
+13. **Weiterschalten, Prefix:** `operator++()` erhöht den Zeiger und gibt `*this` als Referenz zurück. Das ist die übliche und billigere Form.
+14. **Weiterschalten, Postfix:** `operator++(int)` kopiert den Iterator, schaltet das Original weiter und gibt die Kopie zurück. Das `int` im Parameter hat keine Bedeutung. Es unterscheidet nur die Postfix- von der Prefix-Form. Weil die Kopie nötig ist, nimmt man in Schleifen `++iter` und nicht `iter++`.
+15. **Vergleichen:** `==` und `!=` vergleichen die Zeiger. Sie stehen als `friend` direkt in der Klasse. Solche „Hidden Friends“ sind keine Elemente der Klasse, werden aber über den Typ der Argumente gefunden und stören keinen anderen Code. Mit zwei Parametern `const Iterator &` sind sie symmetrisch, und es lassen sich nur Iteratoren vom selben Typ vergleichen. `!=` muss man in C++17 selbst schreiben, erst C++20 leitet es aus `==` ab.
+
+**Die fünf Aliase (`iterator_traits`)**
+
+16. **Wozu?** Ein STL-Algorithmus bekommt nur zwei Iteratoren und muss wissen, wie er sie benutzen darf. Dafür liest er mit `std::iterator_traits<It>` fünf Aliase aus dem Iterator:
+    - `iterator_category`: Was kann der Iterator? Hier `std::forward_iterator_tag`.
+    - `difference_type`: Der Typ für Abstände zwischen Iteratoren, hier `std::ptrdiff_t`. Das Ergebnis von `std::distance` hat diesen Typ.
+    - `value_type`: Der Typ der Elemente, hier `T`.
+    - `pointer`: Der Zeigertyp, hier `T *`. Er ist der Rückgabetyp von `operator->`.
+    - `reference`: Der Referenztyp, hier `T &`. Er ist der Rückgabetyp von `operator*`.
+17. **Warum selbst definiert?** Früher erbte man dafür von `std::iterator<...>`. Diese Basisklasse ist seit C++17 veraltet. Heute schreibt man die fünf Aliase in den Iterator.
+18. **Was die STL damit macht:** `std::distance` und `std::advance` wählen anhand der Kategorie den Algorithmus. Bei einem Random-Access-Iterator genügt eine Subtraktion, bei einem Forward-Iterator muss gezählt werden. Fehlen die Aliase, lassen sich viele Algorithmen und Hilfen wie `std::distance` mit dem Iterator nicht übersetzen.
+
+**Die Kategorie**
+
+19. **Die Hierarchie:** Die STL kennt fünf Kategorien, jede erweitert die vorherige. Input liest einmal vorwärts (Eingabestrom). Output schreibt einmal vorwärts. Forward kann mehrfach vorwärts durchlaufen. Bidirectional läuft zusätzlich rückwärts (`std::list`). Random Access erlaubt zusätzlich Sprünge wie `it + n` (`std::vector`, Array).
+20. **Hier: Forward.** Der Iterator läuft nur vorwärts, aber man kann ihn kopieren und denselben Weg mehrfach gehen. Mehr als ein Zeiger steckt nicht dahinter, deshalb wäre bei diesem Array sogar Random Access möglich: Es fehlten `--`, `+`, `-`, `[]` und die Vergleiche `<`, `>`. Die Kategorie sollte man ehrlich angeben. Wer mehr verspricht, als der Iterator kann, bekommt Fehler in Algorithmen, die diese Fähigkeit nutzen.
+21. **Standardkonstruktor:** Die STL verlangt von einem Forward-Iterator, dass er sich ohne Argument anlegen lässt (`Iterator it;`). Deshalb gibt es `Iterator() = default;`, und der Zeiger ist mit `m_ptr{nullptr}` vorbelegt. Ein so angelegter Iterator zeigt auf nichts und darf nur zugewiesen oder verglichen werden. Damit erfüllt der Iterator die Anforderungen auch bei strengeren Algorithmen und bei Concept-Prüfungen in C++20. Eine Zeile `static_assert(std::is_default_constructible_v<Integers::iterator>)` würde es prüfen.
+
+**`begin()` und `end()`**
+
+22. **Halboffener Bereich:** `begin()` zeigt auf das erste Element, `end()` hinter das letzte. Das ist die Konvention der STL, der Bereich ist `[begin, end)`. Das Ende ist der Platz hinter dem letzten Element. Man darf ihn vergleichen, aber nicht dereferenzieren. Ein leerer Container hat `begin() == end()`, und die Schleife läuft keinmal. Mit einem „Letztes Element“ als Ende ginge das nicht.
+23. **Vier Funktionen statt zwei:** `begin()` und `end()` gibt es je einmal für den veränderbaren Container (liefert `iterator`) und einmal für den `const`-Container (liefert `const_iterator`). Beim Aufruf entscheidet der Compiler anhand der Konstantheit des Containers. Weil beides eigene Typen sind, braucht es kein `const_cast`: Der `const`-Container gibt nie einen schreibenden Iterator heraus.
+24. **Trailing Return Type:** `auto begin() -> iterator` ist nur eine andere Schreibweise für `iterator begin()`. Der Rückgabetyp steht hinten, das ist der durchgehende Stil in diesem Projekt.
+
+**Der Aufruf in `main`**
+
+25. **Wie der Compiler Range-for übersetzt:** `for (auto &i : integers) { ... }` wird zu:
+    ```cpp
+    auto first = integers.begin();
+    auto last  = integers.end();
+    for (; first != last; ++first) {
+        auto &i = *first;
+        ...
+    }
+    ```
+    Mehr braucht Range-for nicht. Deshalb funktioniert es mit jedem Typ, der `begin()` und `end()` anbietet, deren Iteratoren `!=`, `++` und `*` können.
+26. **Vier Wege über denselben Container:**
+    1. Range-for schreibend (`auto &`): Setzt jedes Element auf 100.
+    2. Range-for lesend (`auto const &`): Gibt sie aus. Die Ausgabe ist `100 100 100 100 100 100 100 100 100 100`.
+    3. Klassische Schleife mit `++iter`: Erhöht jedes Element um 1. Das ist die Form aus Punkt 25, nur von Hand geschrieben.
+    4. `std::for_each` mit einem Lambda: Gibt jedes Element aus, jetzt `101 101 ...`. Der Algorithmus braucht nur zwei Iteratoren und wählt über die Aliase aus Punkt 16 sein Verhalten.
+27. **Der `const`-Container:** `summe(const Integers &)` ruft `std::accumulate` auf. Weil der Parameter `const` ist, liefern `begin()` und `end()` hier `const_iterator`. Das Ergebnis ist 10 mal 101 gleich 1010. Wollte man in `summe` über `auto &` schreiben (`for (auto &i : integers) i = 0;`), meldet der Compiler einen Fehler: Das Element ist `const int &`. Genau das soll die `const`-Überladung leisten.
+
+**Was das Pattern bringt und was es kostet**
+
+28. **Entkopplung:** Würde man `Integers` auf eine verkettete Liste umstellen, bliebe `main` unverändert. Nur `Integers.h` bekäme einen anderen Iterator, dessen `operator++` einem Zeiger auf den nächsten Knoten folgt statt `++m_ptr` zu rechnen. Der Client, `summe` und alle Algorithmen laufen weiter.
+29. **Mehrere Iteratoren gleichzeitig:** Jeder Iterator hat seinen eigenen Zustand. Zwei Schleifen (zum Beispiel verschachtelt) laufen unabhängig über denselben Container. Wäre der Fortschritt im Container selbst gespeichert, ginge das nicht.
+30. **Externer Iterator:** Der Aufrufer steuert den Ablauf (`++iter`, wann er abbricht). Das Gegenstück wäre ein interner Iterator, bei dem der Container eine Funktion für jedes Element aufruft. `std::for_each` sieht für den Aufrufer so aus, ist aber nur ein Algorithmus über zwei externe Iteratoren.
+31. **Grenzen:** Ein Iterator kann ungültig werden. Fügt man bei einem Container mit dynamischem Speicher (`std::vector`) Elemente hinzu oder löscht welche, kann ein Iterator ins Leere zeigen. Dieser Container hat eine feste Größe, dort kann das nicht passieren. Außerdem prüft er nichts: Ein Iterator hinter `end()` ist ein Fehler, den weder der Compiler noch die Laufzeit melden. Wer eine Prüfung braucht, baut sie in `operator*` ein oder nimmt die Debug-Modi der Standardbibliothek.
+32. **Weitere Iteratoren:** Ein Container kann mehrere Durchlaufarten anbieten, etwa rückwärts (`rbegin()`, `rend()`) oder nur gerade Elemente. Jede Art ist ein weiterer Iterator-Typ. Bei Bäumen (`Tag3_03Bank`) gibt es mehrere Möglichkeiten, einen Baum zu durchlaufen. Dort muss sich der Iterator merken, wo er im Baum steht, und ist deutlich aufwendiger.
 
 ### Template Method (`Tag2_04Template`, Commit `52fe180`)
 
@@ -187,8 +254,7 @@ Ein Datei-Prozessor liest eine Textdatei Zeichen für Zeichen und reicht jedes Z
 3. **Der Aufrufer `FileProcessor`:** `addHandler()` nimmt beliebig viele `CharacterHandler` entgegen, als `std::reference_wrapper` im Vektor, ohne Besitz. `run()` öffnet die Datei, ruft bei allen `init()`, gibt jedes gelesene Zeichen an alle weiter und ruft am Ende `dispose()`. Lässt sich die Datei nicht öffnen, gibt er eine Fehlermeldung aus. Der Prozessor kennt keinen konkreten Zähler.
 4. **Die Template Method `AbstractCounter`:** `init()` und `dispose()` sind `final`. `init()` setzt den Zähler auf null. `dispose()` gibt den Namen des Zählers und seinen Stand aus. Bei jedem Zähler laufen sie gleich ab und lassen sich nicht überschreiben. `process()` bleibt für die Unterklassen offen. Die geschützte Methode `incrementCounter()` zählt eins hoch.
 5. **Der Name des Zählers:** `typeid(*this)` liefert den Typ des tatsächlichen Objekts, nicht den der Basisklasse. Wie `type_info::name()` aussieht, hängt vom Compiler ab. MSVC liefert lesbaren Text, GCC und Clang liefern einen verschlüsselten Namen wie `N9processor11LineCounterE`. Deshalb entscheidet der Präprozessor mit `#if defined(__GNUC__)`: Dort macht `abi::__cxa_demangle` wieder Text daraus, sonst wird der Name unverändert benutzt.
-6. **Die konkreten Zähler:** `CharacterCounter` ruft bei jedem Zeichen `incrementCounter()` auf. `LineCounter` ruft es nur bei einem `
-` auf. Mehr steht in diesen Klassen nicht: `process()` ist der variable Teil.
+6. **Die konkreten Zähler:** `CharacterCounter` ruft bei jedem Zeichen `incrementCounter()` auf. `LineCounter` ruft es nur bei einem Zeilenumbruch (`'\n'`) auf. Mehr steht in diesen Klassen nicht: `process()` ist der variable Teil.
 7. **`main`:** Legt beide Zähler an, übergibt sie dem `FileProcessor` und lässt ihn `../data/blind.txt` lesen. Nach dem Lauf gibt jeder Zähler seinen Stand aus. Mit einer Datei werden also zwei Auswertungen in einem Durchgang gemacht.
 8. **Abgrenzung:** Die Template Method steckt in `AbstractCounter` (feste Schritte, variabler Teil in den Unterklassen). Der `FileProcessor` ruft die `CharacterHandler` über das Interface auf, wie ein Beobachter. Beide Ideen zusammen machen den Prozessor erweiterbar, ohne ihn zu ändern: Ein neuer Zähler braucht nur eine neue Unterklasse.
 
