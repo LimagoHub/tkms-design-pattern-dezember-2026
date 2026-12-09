@@ -19,8 +19,8 @@
 | 2 | `Tag2_04Template` | Template Method | Verhaltensmuster | Zeichen und Zeilen in einer Datei zählen |
 | 2 | `Tag2_05Builder` | Builder | Erzeugungsmuster | `Person` mit Fluent-API |
 | 2 | `Tag2_05BuilderCalculator` | Builder (Alternative zur Factory) | Erzeugungsmuster | Rechner mit `withLogging()` und `withSecure()` |
-| 3 | `Tag3_02Composite` | Composite | Strukturmuster | Baum aus Knoten und Blättern |
-| 3 | `Tag3_03Bank` | Composite + Iterator + Visitor | Struktur-/Verhaltensmuster | Konten und Kontogruppen |
+| 3 | `Tag3_01Composite` | Composite | Strukturmuster | Baum aus Knoten und Blättern |
+| 3 | `Tag3_02Bank` | Composite | Strukturmuster | Konten und Kontogruppen |
 | – | `ObserverMitAny` | Observer (Variante) | Verhaltensmuster | Event mit `std::function` und `std::any` |
 | – | `LoggerProjekt` | Dependency Injection / Strategy | – | Logger mit austauschbarem `Writer` (nur Gerüst) |
 
@@ -243,7 +243,7 @@ Ein eigener Container, den man durchlaufen kann, ohne zu wissen, wie er die Elem
 29. **Mehrere Iteratoren gleichzeitig:** Jeder Iterator hat seinen eigenen Zustand. Zwei Schleifen (zum Beispiel verschachtelt) laufen unabhängig über denselben Container. Wäre der Fortschritt im Container selbst gespeichert, ginge das nicht.
 30. **Externer Iterator:** Der Aufrufer steuert den Ablauf (`++iter`, wann er abbricht). Das Gegenstück wäre ein interner Iterator, bei dem der Container eine Funktion für jedes Element aufruft. `std::for_each` sieht für den Aufrufer so aus, ist aber nur ein Algorithmus über zwei externe Iteratoren.
 31. **Grenzen:** Ein Iterator kann ungültig werden. Fügt man bei einem Container mit dynamischem Speicher (`std::vector`) Elemente hinzu oder löscht welche, kann ein Iterator ins Leere zeigen. Dieser Container hat eine feste Größe, dort kann das nicht passieren. Außerdem prüft er nichts: Ein Iterator hinter `end()` ist ein Fehler, den weder der Compiler noch die Laufzeit melden. Wer eine Prüfung braucht, baut sie in `operator*` ein oder nimmt die Debug-Modi der Standardbibliothek.
-32. **Weitere Iteratoren:** Ein Container kann mehrere Durchlaufarten anbieten, etwa rückwärts (`rbegin()`, `rend()`) oder nur gerade Elemente. Jede Art ist ein weiterer Iterator-Typ. Bei Bäumen (`Tag3_03Bank`) gibt es mehrere Möglichkeiten, einen Baum zu durchlaufen. Dort muss sich der Iterator merken, wo er im Baum steht, und ist deutlich aufwendiger.
+32. **Weitere Iteratoren:** Ein Container kann mehrere Durchlaufarten anbieten, etwa rückwärts (`rbegin()`, `rend()`) oder nur gerade Elemente. Jede Art ist ein weiterer Iterator-Typ. Bei Bäumen (`Tag3_02Bank`) gibt es mehrere Möglichkeiten, einen Baum zu durchlaufen. Dort muss sich der Iterator merken, wo er im Baum steht, und ist deutlich aufwendiger.
 
 ### Template Method (`Tag2_04Template`, Commit `52fe180`)
 
