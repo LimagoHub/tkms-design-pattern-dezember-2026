@@ -20,7 +20,7 @@
 | 2 | `Tag2_05Builder` | Builder | Erzeugungsmuster | `Person` mit Fluent-API |
 | 2 | `Tag2_05BuilderCalculator` | Builder (Alternative zur Factory) | Erzeugungsmuster | Rechner mit `withLogging()` und `withSecure()` |
 | 3 | `Tag3_01Composite` | Composite | Strukturmuster | Baum aus Knoten und Blättern |
-| 3 | `Tag3_02Bank` | Composite | Strukturmuster | Konten und Kontogruppen |
+| 3 | `Tag3_02Bank` | Composite + Iterator + Visitor | Struktur-/Verhaltensmuster | Konten und Kontogruppen mit Baum-Iterator und Visitors |
 | 3 | `Tag3_03Facade` | Facade | Strukturmuster | Datenbank-Untersystem hinter der Klasse `Table` |
 | – | `ObserverMitAny` | Observer (Variante) | Verhaltensmuster | Event mit `std::function` und `std::any` |
 | – | `LoggerProjekt` | Dependency Injection / Strategy | – | Logger mit austauschbarem `Writer` (nur Gerüst) |
@@ -280,6 +280,117 @@ Dieselbe Aufgabe wie bei der Factory (`Tag1_01Factory`): Der Rechner soll wahlwe
 4. **`build()` ist `const`:** Der Builder bleibt unverändert und baut bei jedem Aufruf eine neue Kette. Man kann ihn weiterverwenden.
 5. **`main`:** Vier Fälle: nackter Rechner, nur Logging, Logging und Secure (mit vertauschten `with`-Aufrufen) und ein wiederverwendeter Builder. Dort baut derselbe Builder erst einen Rechner mit Logging und, nach `withSecure()`, einen zweiten mit Logging und Secure. Der erste bleibt davon unberührt.
 6. **Factory oder Builder?** Beide lösen dasselbe Problem. Die Factory ist kürzer, wenn es wenige feste Varianten gibt. Der Builder lohnt sich, wenn viele optionale Angaben dazukommen oder die Angaben nacheinander gesammelt werden.
+
+### Composite (`Tag3_01Composite`, Commits `8ca8950` und `aa029a2`)
+
+Einzelobjekte und Gruppen von Objekten einheitlich behandeln. Das Beispiel ist ein Baum aus Knoten (`Node`) und Blättern (`Leaf`).
+
+1. **Das Problem:** Ein Baum besteht aus Elementen, die weitere Elemente enthalten (Ordner), und aus Elementen, die das nicht können (Dateien). Ohne Pattern müsste jeder, der den Baum benutzt, ständig unterscheiden: „Ist das ein Blatt oder ein Knoten?“
+2. **Die gemeinsame Basis `AbstractNode`:** Blätter und Knoten erben beide von ihr. Wer einen `AbstractNode` in der Hand hat, muss nicht wissen, ob dahinter ein Blatt oder ein ganzer Teilbaum steckt. Sie enthält den Namen, das Elternteil, `print()` und `operator<<`.
+3. **`getChildren()` bei Blättern:** Die Basisklasse liefert eine **leere Kinderliste** (ein `static`-Objekt). So kann man bei jedem Knoten ohne Typprüfung nach den Kindern fragen. Die Schleife über ein Blatt läuft einfach null Mal.
+4. **Das Blatt `Leaf`:** Hat nichts Eigenes außer `print()` („Leaf: …“).
+5. **Der Knoten `Node`:** Hält die Kinder als `std::vector<std::shared_ptr<AbstractNode>>`, überschreibt `getChildren()` und bietet `append(child)`. Die Kinder können Blätter oder wieder Knoten sein, deshalb ist es ein Baum beliebiger Tiefe. `append` ist nur in `Node`, nicht in der Basisklasse, denn ein Blatt kann keine Kinder aufnehmen.
+6. **Das Elternteil als `weak_ptr`:** Der Elternknoten besitzt seine Kinder (`shared_ptr`), das Kind kennt den Elternknoten aber nur über einen `weak_ptr`. Mit zwei `shared_ptr` würden sich beide gegenseitig am Leben halten, der Baum würde nie freigegeben. `append` trägt den Elternknoten im Kind ein: `child->setParent(weak_from_this())`.
+7. **`enable_shared_from_this`:** `AbstractNode` erbt davon, damit sich ein Knoten selbst als `shared_ptr`/`weak_ptr` ausgeben kann. Das braucht `append`. Folge: Knoten **müssen** mit `std::make_shared` angelegt werden. Liegt ein Knoten nicht in einem `shared_ptr`, liefert `weak_from_this()` einen leeren Zeiger und das Elternteil bleibt unbemerkt leer.
+8. **Kopieren verboten:** Kopierkonstruktor und Zuweisung sind gelöscht. Ein Knoten ist eine Identität im Baum (hat Eltern und Kinder), eine Kopie ergäbe keinen Sinn. Knoten werden nur als `shared_ptr` weitergegeben.
+9. **Der Baum in `main`:**
+   ```
+   Root
+   +-- E1
+   +-- E2
+   |   +-- E2_1 (Leaf)
+   |   +-- E2_2 (Leaf)
+   +-- E3
+       +-- E3_1
+       +-- E3_2
+       +-- E3_3
+   ```
+   `E1`, `E2`, `E3` und `E3_x` sind Knoten, nur `E2_1` und `E2_2` sind Blätter.
+10. **Rekursiv durchlaufen:** `travers(node)` gibt den Knoten aus und ruft sich für jedes Kind selbst auf. Es braucht keine Fallunterscheidung: Bei einem Blatt ist die Kinderliste leer, und die Rekursion endet.
+
+### Bank: Composite mit Iterator und Visitor (`Tag3_02Bank`, Commits `5b5acf3`, `fa44a4a`, `239346f`, `8634642` und `d7b9e3a`)
+
+Dasselbe Composite, aber als Konten und Kontogruppen. Der Baum bekommt einen eigenen Iterator, damit man ihn mit Range-for und STL-Algorithmen durchlaufen kann, und Visitors, die etwas mit jedem Konto tun.
+
+**Schritt 1: Umbau des Composite** (Commit `5b5acf3`)
+
+1. **Kopie von `Tag3_01Composite`:** `AbstractNode` heißt jetzt `AbstractBankNode`, `Leaf` heißt `Konto`, `Node` heißt `KontoGruppe`.
+2. **`Konto` bekommt einen Saldo:** `double saldo{0}` mit `getSaldo()` und `setSaldo()`. `print()` gibt ihn mit aus („Konto: name: E2_1 Saldo: 100“). `main` setzt die Salden mit `setSaldo()`, vor dem `append`: `E2_1` bekommt 100, `E2_2` bekommt 50.
+
+**Schritt 2: der Iterator** (Commits `fa44a4a` als Rumpf, `239346f` ausgefüllt)
+
+3. **Die Aufgabe:** `for (auto &knoten : *root)` soll jeden Knoten genau einmal besuchen, in **Pre-order** (erst der Knoten, dann seine Kinder von links nach rechts, jedes Kind mit seinem ganzen Teilbaum). Für den Baum aus `main` ist das `Root E1 E2 E2_1 E2_2 E3 E3_1 E3_2 E3_3`. Der Iterator soll auch nur einen **Teilbaum** durchlaufen können, `e3->ausgabe()` besucht E3 und seine Kinder, aber nicht Root, E1 oder E2.
+4. **Warum anders als bei `Integers`:** Beim Array-Iterator (`Tag2_03Iterator`) ist der Iterator ein Zeiger und `++` erhöht ihn um eins. Ein Baum hat kein „nächstes Element im Speicher“. Der Iterator muss selbst ausrechnen, welcher Knoten als Nächstes kommt. Zwei übliche Wege: ein `std::stack` mit den noch nicht besuchten Knoten, oder (hier) die **Eltern-Zeiger**, die der Baum ohnehin hat. Der Eltern-Weg braucht keinen Stack und kaum Zustand.
+5. **Aufbau:** `AbstractBankNode` bietet `begin()` und `end()` an. Dadurch ist **jeder Knoten ein Container**: Ein Konto durchläuft nur sich selbst, eine Gruppe ihren Teilbaum. `begin()` ist `Iterator(shared_from_this())`, der Iterator startet beim Knoten, auf dem `begin()` aufgerufen wurde. `end()` ist ein Iterator ohne Knoten (`nullptr`), ein Wächterwert. `==` und `!=` vergleichen nur den aktuellen Knoten.
+6. **Der Zustand des Iterators:**
+
+   | Feld | Bedeutung |
+   |------|-----------|
+   | `current_node` | Der Knoten, auf dem der Iterator steht (`shared_ptr`). `nullptr` heißt Ende. |
+   | `depth` | Die Ebene **relativ zum Startknoten**: 0 ist der Startknoten, 1 seine Kinder und so weiter. `-1` heißt Ende. |
+   | `parent_node` | Hilfsvariable für den laufenden `++`-Schritt. |
+
+   `depth` ist der Kern der Lösung. Ohne ihn wüsste der Iterator nicht, wo der Teilbaum aufhört.
+7. **Der Schritt `++` in vier Regeln:**
+   1. Hat der aktuelle Knoten Kinder? Dann zum ersten Kind (eine Ebene tiefer, `depth` +1).
+   2. Sonst: Gibt es ein nächstes Geschwister? Dann dorthin (gleiche Ebene).
+   3. Sonst: eine Ebene hoch (`depth` −1) und Regel 2 erneut stellen. Das wiederholt sich in einer Schleife.
+   4. Wird `depth` dabei 0, ist der Startknoten erreicht, und der Lauf ist zu Ende (`the_end()`).
+8. **Die Hilfsmethoden:** `get_next_child()` führt die vier Regeln aus. `get_first_child_of_parent()`, `get_next_sibling()`, `go_up_to()` und `go_down_to()` sind die einzelnen Schritte. `get_parent()` holt das Elternteil aus dem `weak_ptr` (`lock()`).
+9. **Wie `find_next_sibling()` das Geschwister findet:** Die Methode läuft durch die Kinderliste des Elternteils und merkt sich in `found`, dass sie den aktuellen Knoten gerade gesehen hat. Der **nächste** Eintrag ist dann das gesuchte Geschwister. Ist der aktuelle Knoten der letzte, bleibt `found` am Ende wahr, aber es kommt kein weiterer Eintrag, und die Methode liefert `false`. Zuerst wird `found` geprüft, erst dann neu gesetzt. Umgekehrt träfe man den aktuellen Knoten selbst. `depth` bleibt dabei gleich.
+10. **Der Schutz am Startknoten:** `get_next_sibling()` sucht nur, wenn `depth > 0` ist. Beim Startknoten gibt es keine Geschwister, dort ist Schluss. Deshalb endet ein Teilbaum am eigenen Wurzelknoten, auch wenn der Knoten im großen Baum Geschwister hat.
+11. **Der Lauf von Hand** (Start bei `Root`):
+
+    | von | Regel | nach | `depth` |
+    |-----|-------|------|---------|
+    | – | `begin()` | Root | 0 |
+    | Root | hat Kinder → erstes Kind | E1 | 1 |
+    | E1 | keine Kinder, Geschwister E2 | E2 | 1 |
+    | E2 | hat Kinder → erstes Kind | E2_1 | 2 |
+    | E2_1 | Geschwister E2_2 | E2_2 | 2 |
+    | E2_2 | kein Geschwister → hoch zu E2, dort Geschwister E3 | E3 | 1 |
+    | E3 | hat Kinder → erstes Kind | E3_1 | 2 |
+    | E3_1, E3_2 | Geschwister | E3_3 | 2 |
+    | E3_3 | kein Geschwister → hoch zu E3 (1), dort keins → hoch zu Root (0) | Ende | -1 |
+
+12. **Sonderfälle:** Ausprobiert mit einem Testbaum `R` (Kinder: leere Gruppe `A`, `B` mit Konto `K`, `C` mit Konto `L`): Ab `R` kommt `R A B K C L`, ab `B` kommt `B K`, ab dem Blatt `K` nur `K`, ab der leeren Gruppe `A` nur `A`. Eine leere Gruppe mitten im Baum (wie `E1`) wird einfach übersprungen.
+13. **Die Aliase und die Kategorie:** Wie bei `Integers` stehen `iterator_category`, `difference_type`, `value_type`, `pointer` und `reference` im Iterator. Die Kategorie ist `std::forward_iterator_tag`, nur vorwärts. Der Konstruktor `Iterator(pointer ptr = nullptr)` ist zugleich Standardkonstruktor, wie ihn ein Forward-Iterator braucht.
+14. **`ausgabe()` mit dem Iterator:** Die alte rekursive Fassung steht als Kommentar daneben:
+    ```cpp
+    auto ausgabe() -> void {
+        for (auto &knoten : *this) {
+            std::cout << knoten << std::endl;
+        }
+    }
+    ```
+    Sie ist nicht mehr `const`, weil `begin()` nicht-const ist.
+15. **Nutzung in `main`:** Range-for (`for (auto &knoten : *root)`) und `std::for_each(root->begin(), root->end(), [](const AbstractBankNode &knoten) {...})` liefern dieselbe Reihenfolge.
+
+**Schritt 3: der Visitor** (Commits `8634642` und `d7b9e3a`)
+
+16. **Die Idee:** Neue Operationen auf allen Konten (ausgeben, summieren, verzinsen) sollen dazukommen, ohne die Knotenklassen jedes Mal zu ändern. Der Iterator liefert die Knoten, der Visitor entscheidet pro Typ (`Konto` oder `KontoGruppe`), was passiert.
+17. **Das Interface `konto_visitor`:** Hat `visit(Konto &)` und `visit(KontoGruppe &)`, dazu zwei Hooks: `init()` vor dem Durchlauf und `dispose()` danach. Sie erlauben Visitors mit Zustand, etwa eine Summe, die vor dem Start auf 0 gesetzt und am Ende ausgegeben wird.
+18. **Die Basisklasse `abstract_konto_visitor`:** Alle vier Methoden sind leer. Ein konkreter Visitor überschreibt nur, was ihn interessiert, zum Beispiel ignoriert ein Konten-Visitor die Gruppen.
+19. **Double Dispatch:** `AbstractBankNode` hat die rein virtuelle Methode `accept(Visitor &)`. `Konto` und `KontoGruppe` überschreiben sie mit `visitor.visit(*this)`. Erst dort ist der konkrete Typ bekannt, und der Compiler wählt die passende `visit`-Überladung.
+20. **`iterate(visitor)`:** Verbindet Iterator und Visitor: `init()`, dann `accept()` für jeden Knoten des Teilbaums, dann `dispose()`. Dasselbe geht ab jedem Knoten, `e2->iterate(v)` besucht nur den Teilbaum von E2.
+21. **Vier Visitors:**
+    - `PrintVisitor` gibt jeden Knoten aus.
+    - `KontoGruppenSaldenVisitor` summiert die Salden aller Konten im Teilbaum. `init()` setzt auf 0, `dispose()` gibt `Summe: …` aus.
+    - `WeltspartagVisitor` schreibt jedem Konto 5 Euro gut.
+    - `ZinsenVisitor` bekommt den Zinssatz im Konstruktor (in Prozent, `ZinsenVisitor{2.5}`) und erhöht jeden Saldo um diesen Satz.
+22. **Ergebnis in `main`:**
+
+    | Schritt | E2_1 | E2_2 | Summe |
+    |---------|------|------|-------|
+    | Start | 100 | 50 | 150 (Root und E2) |
+    | Weltspartag | 105 | 55 | 160 |
+    | 2,5 % Zinsen | 107.625 | 56.375 | 164 |
+
+23. **Namespaces:** Die Knoten liegen in `composite`, die Visitors in `composite::visitor`. `konto_visitor.h` deklariert `Konto` und `KontoGruppe` nur vorab, damit kein zirkulärer `#include` entsteht.
+
+**Was es kostet**
+24. **Der Visitor:** Kommt ein neuer Knotentyp hinzu, muss das Interface und damit jeder Visitor erweitert werden. Dafür lassen sich neue Operationen ergänzen, ohne die Knoten zu ändern.
+25. **Der Iterator:** Pro Schritt wird das nächste Geschwister linear gesucht. Bei sehr vielen Kindern in einer Gruppe wird der ganze Durchlauf langsam (quadratisch). Der Baum darf während des Durchlaufs nicht verändert werden. Es gibt nur diesen veränderbaren Iterator, keinen `const_iterator`. Die Reihenfolge ist fest (Pre-order), Post-order oder Breitendurchlauf wären weitere Iteratoren.
 
 ### Facade (`Tag3_03Facade`, Commits `d7b9e3a` und `1f85cef`)
 
