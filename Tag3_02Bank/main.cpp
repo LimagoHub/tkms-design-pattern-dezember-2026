@@ -40,5 +40,7 @@ auto main() -> int {
 
         //travers(root);
         root->ausgabe();
+
+
         return 0;
 }
